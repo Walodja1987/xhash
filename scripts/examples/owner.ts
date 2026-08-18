@@ -1,5 +1,5 @@
 /**
- * Script to query the current owner of the XBAN contract
+ * Script to query the current owner of the XHASH contract
  *
  * USAGE:
  * Run the script with:
@@ -21,7 +21,7 @@
  */
 
 import hre from "hardhat";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -32,22 +32,22 @@ const RED = "\x1b[31m";
 async function main() {
   const networkName = hre.network.name;
 
-  // Get XBAN address for the current network
-  const contractAddress = XBAN_ADDRESS[networkName];
+  // Get XHASH address for the current network
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  // Get XBAN contract instance
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  // Get XHASH contract instance
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}\n`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}\n`);
 
   // Query current owner
-  const owner = await xban.owner();
+  const owner = await xhash.owner();
 
   console.log(`Current owner: ${GREEN}${owner}${RESET}\n`);
 

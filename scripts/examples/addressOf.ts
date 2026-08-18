@@ -1,12 +1,12 @@
 /**
- * Script to resolve an XBAN account number to an Ethereum address
+ * Script to resolve a name and counter to an Ethereum address
  *
  * USAGE:
  * `npx hardhat run scripts/examples/addressOf.ts --network <network_name>`
  */
 
 import hre from "hardhat";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 const RESET = "\x1b[0m";
 const GREEN = "\x1b[32m";
@@ -17,23 +17,25 @@ const RED = "\x1b[31m";
                             USER INPUTS
 //////////////////////////////////////////////////////////////*/
 
+const name = "alice";
 const number = 1n;
 
 async function main() {
   const networkName = hre.network.name;
-  const contractAddress = XBAN_ADDRESS[networkName];
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
-  const target = await xban.addressOf(number);
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
+  const target = await xhash.addressOf(name, number);
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
-  console.log(`Account number: ${GREEN}${number}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`Name: ${GREEN}${name}${RESET}`);
+  console.log(`Number: ${GREEN}${number}${RESET}`);
 
   if (target === hre.ethers.ZeroAddress) {
     console.log(`Address: ${YELLOW}unregistered${RESET}\n`);

@@ -920,7 +920,7 @@ const config: HardhatUserConfig = {
   xdeploy: {
     // Change this name to the name of your main contract
     // Does not necessarily have to match the contract file name
-    contract: "XBAN",
+    contract: "XHASH",
 
     // Change to `undefined` if your constructor does not have any input arguments
     constructorArgsPath: "./deploy-args.ts",
@@ -1688,8 +1688,8 @@ const config: HardhatUserConfig = {
     outputDir: "./docs",
     templates: "./docgen-templates", // Path to your custom templates directory
     pages: (item, file, config) => {
-      // Only include XBAN contract
-      if (item.nodeType === "ContractDefinition" && item.name !== "XBAN") {
+      // Only include XHASH contract
+      if (item.nodeType === "ContractDefinition" && item.name !== "XHASH") {
         return undefined;
       }
 
@@ -1705,7 +1705,7 @@ const config: HardhatUserConfig = {
       ) {
         return undefined;
       }
-      // Include XBAN contract and its functions
+      // Include XHASH contract and its functions
       return "API" + config.pageExtension;
     },
   },

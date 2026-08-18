@@ -1,5 +1,5 @@
 /**
- * Script to claim accumulated fees from XBAN and send them to yourself (claimFeesToSelf)
+ * Script to claim accumulated fees from XHASH and send them to yourself (claimFeesToSelf)
  *
  * USAGE:
  * Run the script with:
@@ -22,7 +22,7 @@
 
 import hre from "hardhat";
 import { formatEther } from "ethers";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -42,28 +42,28 @@ const signerIndex = 0;
 async function main() {
   const networkName = hre.network.name;
 
-  // Get XBAN address for the current network
-  const contractAddress = XBAN_ADDRESS[networkName];
+  // Get XHASH address for the current network
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  // Get XBAN contract instance
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  // Get XHASH contract instance
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
 
   // Get signer
   const signers = await hre.ethers.getSigners();
   const signer = signers[signerIndex];
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Claiming fees for: ${GREEN}${signer.address}${RESET}`);
   console.log(`Fees will be sent to: ${GREEN}${signer.address}${RESET} (same address)\n`);
 
   // Check pending fees
-  const getPendingFees = xban.getFunction("getPendingFees(address)");
+  const getPendingFees = xhash.getFunction("getPendingFees(address)");
   const pendingFees = await getPendingFees(signer.address);
 
   console.log(`Pending fees: ${GREEN}${formatEther(pendingFees)} ETH${RESET}\n`);
@@ -82,7 +82,7 @@ async function main() {
   // Claim fees to self
   console.log(`Claiming fees to self...\n`);
 
-  const claimTx = await xban.connect(signer).claimFeesToSelf();
+  const claimTx = await xhash.connect(signer).claimFeesToSelf();
 
   console.log(
     `Transaction hash: ${GREEN}${claimTx.hash}${RESET}\n`,

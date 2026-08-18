@@ -1,5 +1,6 @@
 [
-  "constructor(address,bool) payable",
+  "constructor(address,string,bool) payable",
+  "function name() view returns (string)",
   "function register() payable",
-  "function xban() view returns (address)"
+  "function xhash() view returns (address)"
 ]

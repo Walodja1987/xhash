@@ -1,5 +1,5 @@
 /**
- * Script to register an XBAN for a target address
+ * Script to register an XHASH for a target address
  *
  * USAGE:
  * `npx hardhat run scripts/examples/register.ts --network <network_name>`
@@ -17,7 +17,7 @@
 
 import hre from "hardhat";
 import { formatEther } from "ethers";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 const RESET = "\x1b[0m";
 const GREEN = "\x1b[32m";
@@ -27,6 +27,9 @@ const RED = "\x1b[31m";
                             USER INPUTS
 //////////////////////////////////////////////////////////////*/
 
+// Name to register (counter is assigned automatically)
+const name = "alice";
+
 // Target address to register (null = register the signer)
 const targetAddress: string | null = null;
 
@@ -35,14 +38,14 @@ const signerIndex = 0;
 
 async function main() {
   const networkName = hre.network.name;
-  const contractAddress = XBAN_ADDRESS[networkName];
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
   const signers = await hre.ethers.getSigners();
   const signer = signers[signerIndex];
   const target = targetAddress ?? signer.address;
@@ -51,34 +54,30 @@ async function main() {
     throw new Error(`Invalid target address: ${target}`);
   }
 
-  const fee = await xban.REGISTRATION_FEE();
+  const fee = await xhash.REGISTRATION_FEE();
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Registrar: ${GREEN}${signer.address}${RESET}`);
   console.log(`Target: ${GREEN}${target}${RESET}`);
+  console.log(`Name: ${GREEN}${name}${RESET}`);
   console.log(`Fee: ${GREEN}${formatEther(fee)} ETH${RESET}\n`);
 
-  if (await xban.isRegistered(target)) {
-    const number = await xban.numberOf(target);
-    const compact = await xban.xbanOf(target);
-    console.log(
-      `Target is already registered as number ${number} (${compact})\n`,
-    );
+  if (await xhash.isRegistered(target)) {
+    const identifier = await xhash.xhashOf(target);
+    console.log(`Target is already registered as ${identifier}\n`);
     return;
   }
 
   console.log("Registering...\n");
-  const tx = await xban.connect(signer).register(target, { value: fee });
+  const tx = await xhash.connect(signer).register(target, name, { value: fee });
   console.log(`Transaction hash: ${GREEN}${tx.hash}${RESET}\n`);
   await tx.wait();
 
-  const number = await xban.numberOf(target);
-  const compact = await xban.xbanOf(target);
+  const identifier = await xhash.xhashOf(target);
 
   console.log(`${GREEN}✓ Registered successfully!${RESET}\n`);
-  console.log(`Account number: ${GREEN}${number}${RESET}`);
-  console.log(`Compact XBAN: ${GREEN}${compact}${RESET}\n`);
+  console.log(`XHASH: ${GREEN}${identifier}${RESET}\n`);
 }
 
 main().catch((error: unknown) => {

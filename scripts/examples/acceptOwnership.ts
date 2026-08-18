@@ -1,5 +1,5 @@
 /**
- * Script to accept ownership transfer of the XBAN contract
+ * Script to accept ownership transfer of the XHASH contract
  *
  * USAGE:
  * Run the script with:
@@ -21,7 +21,7 @@
  */
 
 import hre from "hardhat";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -40,26 +40,26 @@ const signerIndex = 0;
 async function main() {
   const networkName = hre.network.name;
 
-  // Get XBAN address for the current network
-  const contractAddress = XBAN_ADDRESS[networkName];
+  // Get XHASH address for the current network
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  // Get XBAN contract instance
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  // Get XHASH contract instance
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
 
   // Get signer
   const signers = await hre.ethers.getSigners();
   const pendingOwner = signers[signerIndex];
 
   // Check current owner
-  const currentOwner = await xban.owner();
+  const currentOwner = await xhash.owner();
 
   // Check pending owner
-  const pendingOwnerAddress = await xban.pendingOwner();
+  const pendingOwnerAddress = await xhash.pendingOwner();
   if (pendingOwnerAddress === hre.ethers.ZeroAddress) {
     throw new Error("No pending ownership transfer. Owner must call transferOwnership() first.");
   }
@@ -71,14 +71,14 @@ async function main() {
   }
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Current owner: ${GREEN}${currentOwner}${RESET}`);
   console.log(`Pending owner: ${GREEN}${pendingOwnerAddress}${RESET}\n`);
 
   // Accept ownership
   console.log(`Accepting ownership transfer...\n`);
 
-  const acceptTx = await xban.connect(pendingOwner).acceptOwnership();
+  const acceptTx = await xhash.connect(pendingOwner).acceptOwnership();
 
   console.log(`Transaction hash: ${GREEN}${acceptTx.hash}${RESET}\n`);
 
@@ -86,8 +86,8 @@ async function main() {
   const receipt = await acceptTx.wait();
 
   // Verify ownership was transferred
-  const newOwner = await xban.owner();
-  const pendingOwnerAfter = await xban.pendingOwner();
+  const newOwner = await xhash.owner();
+  const pendingOwnerAfter = await xhash.pendingOwner();
 
   console.log(`\n${GREEN}✓ Ownership transfer completed successfully!${RESET}\n`);
   console.log(`Previous owner: ${GREEN}${currentOwner}${RESET}`);

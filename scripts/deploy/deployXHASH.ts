@@ -1,8 +1,8 @@
 /**
- * Deploy XBAN Contract
+ * Deploy XHASH Contract
  *
  * DEPLOYMENT COMMAND (using Sepolia as an example):
- * `npx hardhat run scripts/deploy/deployXBAN.ts --network sepolia`
+ * `npx hardhat run scripts/deploy/deployXHASH.ts --network sepolia`
  *
  * REQUIRED SETUP:
  * Before first deployment, set these environment variables using hardhat-vars:
@@ -31,14 +31,14 @@ function delay(ms: number) {
                             USER INPUTS
 //////////////////////////////////////////////////////////////*/
 
-// XBAN contract owner address (recipient of future protocol fees)
+// XHASH contract owner address (recipient of future protocol fees)
 // Set to null to use the deployer address as the owner
-const xbanOwnerAddress: string | null =
+const xhashOwnerAddress: string | null =
   "0xEd5356Cf46b7cFfbA4ae0bF804E5C810e60e00CC";
-// Example: const xbanOwnerAddress: string | null = null; // use deployer address as the owner
+// Example: const xhashOwnerAddress: string | null = null; // use deployer address as the owner
 
 export default async function main(hre: HardhatRuntimeEnvironment) {
-  console.log("Starting deployment of XBAN...\n");
+  console.log("Starting deployment of XHASH...\n");
 
   const [deployer] = await hre.ethers.getSigners();
   console.log("Deploying with account:", deployer.address);
@@ -50,26 +50,26 @@ export default async function main(hre: HardhatRuntimeEnvironment) {
     "ETH\n",
   );
 
-  const ownerAddress = xbanOwnerAddress || deployer.address;
+  const ownerAddress = xhashOwnerAddress || deployer.address;
 
-  if (xbanOwnerAddress && !hre.ethers.isAddress(xbanOwnerAddress)) {
+  if (xhashOwnerAddress && !hre.ethers.isAddress(xhashOwnerAddress)) {
     throw new Error(
-      `Invalid xbanOwnerAddress: ${xbanOwnerAddress}. Please provide a valid Ethereum address.`,
+      `Invalid xhashOwnerAddress: ${xhashOwnerAddress}. Please provide a valid Ethereum address.`,
     );
   }
 
   console.log(
-    `XBAN contract owner will be: ${GREEN}${ownerAddress}${RESET}${
-      xbanOwnerAddress ? " (from user input)" : " (deployer address)"
+    `XHASH contract owner will be: ${GREEN}${ownerAddress}${RESET}${
+      xhashOwnerAddress ? " (from user input)" : " (deployer address)"
     }\n`,
   );
 
-  const XBAN = await hre.ethers.getContractFactory("XBAN");
-  const xban = await XBAN.deploy(ownerAddress);
-  await xban.waitForDeployment();
+  const XHASH = await hre.ethers.getContractFactory("XHASH");
+  const xhash = await XHASH.deploy(ownerAddress);
+  await xhash.waitForDeployment();
 
-  const contractAddress = await xban.getAddress();
-  console.log("XBAN deployed to: " + `${GREEN}${contractAddress}${RESET}\n`);
+  const contractAddress = await xhash.getAddress();
+  console.log("XHASH deployed to: " + `${GREEN}${contractAddress}${RESET}\n`);
 
   console.log(
     "Waiting 30 seconds before beginning the contract verification to allow the block explorer to index the contract...\n",

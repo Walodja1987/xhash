@@ -1,4 +1,4 @@
-// Constructor arguments for XBAN: [initialOwner]
+// Constructor arguments for XHASH: [initialOwner]
 const data = [
   "0xEd5356Cf46b7cFfbA4ae0bF804E5C810e60e00CC", // initialOwner
 ];

@@ -50,9 +50,9 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///   stranded at address(0).
 ///
 /// Registration economics:
-/// - Total registration fee: 0.0005 ETH
-/// - Burned through DETH contract: 0.0002 ETH
-/// - Credited to the current owner: 0.0003 ETH
+/// - Total registration fee: 0.001 ETH
+/// - Burned through DETH contract: 0.0004 ETH
+/// - Credited to the current owner: 0.0006 ETH
 ///
 /// Accrued fees remain claimable by the address to which they were originally
 /// credited. Transferring ownership affects only future protocol fees.
@@ -98,13 +98,13 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
 
     /// @notice Total ETH required for one registration.
-    uint256 public constant REGISTRATION_FEE = 0.0005 ether;
+    uint256 public constant REGISTRATION_FEE = 0.001 ether;
 
     /// @notice Portion of each registration fee burned through DETH.
-    uint256 public constant BURN_AMOUNT = 0.0002 ether;
+    uint256 public constant BURN_AMOUNT = 0.0004 ether;
 
     /// @notice Portion of each registration fee credited to the owner.
-    uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0003 ETH
+    uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0006 ETH
 
     /// @notice Minimum number of characters in a name.
     uint256 public constant MIN_NAME_LENGTH = 1;
@@ -187,8 +187,8 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     /// Overpayment is accepted and refunded.
     ///
     /// Fee allocation:
-    /// - 0.0002 ETH is burned through DETH and credited by DETH to `msg.sender`.
-    /// - 0.0003 ETH is credited to the current XHASH owner.
+    /// - 0.0004 ETH is burned through DETH and credited by DETH to `msg.sender`.
+    /// - 0.0006 ETH is credited to the current XHASH owner.
     ///
     /// @param target Nonzero address to register.
     /// @param name Name to register.

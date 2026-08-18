@@ -1,12 +1,12 @@
 /**
- * Script to look up the XBAN account number for an address
+ * Script to look up the name and counter assigned to an address
  *
  * USAGE:
  * `npx hardhat run scripts/examples/numberOf.ts --network <network_name>`
  */
 
 import hre from "hardhat";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 const RESET = "\x1b[0m";
 const GREEN = "\x1b[32m";
@@ -23,26 +23,27 @@ const signerIndex = 0;
 
 async function main() {
   const networkName = hre.network.name;
-  const contractAddress = XBAN_ADDRESS[networkName];
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
   const signers = await hre.ethers.getSigners();
   const target = targetAddress ?? signers[signerIndex].address;
-  const number = await xban.numberOf(target);
+  const record = await xhash.recordOf(target);
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Address: ${GREEN}${target}${RESET}`);
 
-  if (number === 0n) {
-    console.log(`Account number: ${YELLOW}unregistered${RESET}\n`);
+  if (record.number === 0n) {
+    console.log(`Record: ${YELLOW}unregistered${RESET}\n`);
   } else {
-    console.log(`Account number: ${GREEN}${number}${RESET}\n`);
+    console.log(`Name: ${GREEN}${record.name}${RESET}`);
+    console.log(`Number: ${GREEN}${record.number}${RESET}\n`);
   }
 }
 

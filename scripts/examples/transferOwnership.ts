@@ -1,5 +1,5 @@
 /**
- * Script to initiate ownership transfer of the XBAN contract
+ * Script to initiate ownership transfer of the XHASH contract
  *
  * USAGE:
  * Run the script with:
@@ -21,7 +21,7 @@
  */
 
 import hre from "hardhat";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -50,16 +50,16 @@ const newOwnerSignerIndex = 1;
 async function main() {
   const networkName = hre.network.name;
 
-  // Get XBAN address for the current network
-  const contractAddress = XBAN_ADDRESS[networkName];
+  // Get XHASH address for the current network
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  // Get XBAN contract instance
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  // Get XHASH contract instance
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
 
   // Get signers
   const signers = await hre.ethers.getSigners();
@@ -79,7 +79,7 @@ async function main() {
   const isCancellation = newOwner === hre.ethers.ZeroAddress;
 
   // Check current owner
-  const currentOwnerAddress = await xban.owner();
+  const currentOwnerAddress = await xhash.owner();
   if (currentOwnerAddress.toLowerCase() !== currentOwner.address.toLowerCase()) {
     throw new Error(
       `Signer ${currentOwner.address} is not the current owner. Current owner is: ${currentOwnerAddress}`,
@@ -87,14 +87,14 @@ async function main() {
   }
 
   // Check if there's already a pending owner
-  const existingPendingOwner = await xban.pendingOwner();
+  const existingPendingOwner = await xhash.pendingOwner();
   if (existingPendingOwner !== hre.ethers.ZeroAddress) {
     console.log(`${YELLOW}⚠${RESET} There is already a pending owner: ${existingPendingOwner}`);
     console.log(`${YELLOW}⚠${RESET} This transfer will overwrite the existing pending transfer\n`);
   }
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Current owner: ${GREEN}${currentOwnerAddress}${RESET}`);
   if (isCancellation) {
     console.log(`Action: ${YELLOW}Cancelling pending ownership transfer${RESET}\n`);
@@ -109,7 +109,7 @@ async function main() {
     console.log(`Initiating ownership transfer...\n`);
   }
 
-  const transferTx = await xban.connect(currentOwner).transferOwnership(newOwner);
+  const transferTx = await xhash.connect(currentOwner).transferOwnership(newOwner);
 
   console.log(`Transaction hash: ${GREEN}${transferTx.hash}${RESET}\n`);
 
@@ -117,8 +117,8 @@ async function main() {
   const receipt = await transferTx.wait();
 
   // Verify pending owner was set
-  const pendingOwner = await xban.pendingOwner();
-  const ownerAfter = await xban.owner();
+  const pendingOwner = await xhash.pendingOwner();
+  const ownerAfter = await xhash.owner();
 
   if (isCancellation) {
     console.log(`\n${GREEN}✓ Pending ownership transfer cancelled successfully!${RESET}\n`);

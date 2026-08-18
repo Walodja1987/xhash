@@ -1,5 +1,5 @@
 /**
- * Script to query pending fees for an address on XBAN
+ * Script to query pending fees for an address on XHASH
  *
  * USAGE:
  * Run the script with:
@@ -22,7 +22,7 @@
 
 import hre from "hardhat";
 import { formatEther } from "ethers";
-import { XBAN_ADDRESS } from "../../constants/addresses";
+import { XHASH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -44,16 +44,16 @@ const signerIndex = 0;
 async function main() {
   const networkName = hre.network.name;
 
-  // Get XBAN address for the current network
-  const contractAddress = XBAN_ADDRESS[networkName];
+  // Get XHASH address for the current network
+  const contractAddress = XHASH_ADDRESS[networkName];
   if (!contractAddress) {
     throw new Error(
-      `XBAN contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
+      `XHASH contract address not set for network: ${networkName}. Please add address to constants/addresses.ts`,
     );
   }
 
-  // Get XBAN contract instance
-  const xban = await hre.ethers.getContractAt("XBAN", contractAddress);
+  // Get XHASH contract instance
+  const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
 
   // Get the address to check
   const signers = await hre.ethers.getSigners();
@@ -61,11 +61,11 @@ async function main() {
   const address = addressToCheck ? addressToCheck : signer.address;
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
-  console.log(`XBAN contract: ${GREEN}${contractAddress}${RESET}`);
+  console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
   console.log(`Checking pending fees for: ${GREEN}${address}${RESET}\n`);
 
   // Query pending fees
-  const getPendingFees = xban.getFunction("getPendingFees(address)");
+  const getPendingFees = xhash.getFunction("getPendingFees(address)");
   const pendingFees = await getPendingFees(address);
 
   console.log(`Pending fees: ${GREEN}${formatEther(pendingFees)} ETH${RESET}\n`);

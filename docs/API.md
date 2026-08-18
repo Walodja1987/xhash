@@ -1,37 +1,44 @@
-# XBAN Contract Documentation
+# XHASH Contract Documentation
 
-This is an automatically generated documentation (using `solidity-docgen` package) for the XBAN contract based on the NatSpec comments in the code.
+This is an automatically generated documentation (using `solidity-docgen` package) for the XHASH contract based on the NatSpec comments in the code.
 
-## XBAN
+## XHASH
 
 
-Assigns permanent, sequential, banking-style identifiers to
-Ethereum addresses.
+Assigns permanent, human-readable identifiers to Ethereum addresses.
 
-Canonical compact format:
+Canonical format:
 
-    XECCNNNNNNNNNNNNNNNN
-
-Human-readable display format:
-
-    XE CC NNNN NNNN NNNN NNNN
+    name#number
 
 Components:
-- `XE`: fixed registry identifier for XBAN
-- `CC`: two decimal checksum digits calculated using the IBAN MOD-97 method
-- `N`: sixteen-digit sequential decimal account number
+- `name`: chosen identifier (`a-z`, `0-9`, `-`)
+- `#`: fixed separator
+- `number`: sequential decimal counter for that name, starting at 1
 
-Example:
+Examples:
 
-    XE 60 0000 0047 6193 5072
+    alice#1
+    x#2
+    alice-bob#1
+
+Registering `alice` assigns `alice#1`. The next registration of `alice`
+assigns `alice#2`, and so on. Registrants choose the name but cannot
+choose the counter.
+
+Name rules (same charset and hyphen rules as XNS labels):
+- Must be 1–20 characters long
+- Must consist only of `[a-z0-9-]` (lowercase letters, digits, and hyphens)
+- Cannot start or end with `-`
+- Cannot contain consecutive hyphens (`--`)
 
 Core properties:
-- Every valid XBAN maps to exactly one nonzero Ethereum address.
-- Every address can receive at most one XBAN.
-- Anyone may pay to register any nonzero Ethereum address.
+- Every valid XHASH maps to exactly one nonzero Ethereum address.
+- Every address can receive at most one XHASH.
+- Anyone may pay to register a name for any nonzero Ethereum address.
 - Registrations are permanent, immutable, and non-transferable.
-- Account numbers are allocated sequentially, starting at 1 (XE 23 0000 0000 0000 0001).
-- Registrants cannot select their account number.
+- Counters are allocated sequentially per name, starting at 1.
+- Registrants cannot select their counter.
 - The zero address is unassignable because it is the unregistered-address sentinel.
 - The owner controls only the receipt of future protocol fees.
 - Ownership transfers use OpenZeppelin's two-step process.
@@ -39,17 +46,17 @@ Core properties:
   stranded at address(0).
 
 Registration economics:
-- Total registration fee: 0.0005 ETH
-- Burned through DETH contract: 0.0002 ETH
-- Credited to the current owner: 0.0003 ETH
+- Total registration fee: 0.001 ETH
+- Burned through DETH contract: 0.0004 ETH
+- Credited to the current owner: 0.0006 ETH
 
 Accrued fees remain claimable by the address to which they were originally
 credited. Transferring ownership affects only future protocol fees.
 
-If the sixteen-digit account-number space is exhausted (just under ten
-quadrillion (10^16 − 1) registrations) new registrations permanently stop.
-Existing XBANs remain valid and resolvable indefinitely. Further growth
-requires a new contract deployment with a different registry prefix.
+If a name's sixteen-digit counter space is exhausted (just under ten
+quadrillion (10^16 − 1) registrations of that name) further registrations
+of that name permanently stop. Other names remain registrable. Existing
+XHASHes remain valid and resolvable indefinitely.
 
 
 
@@ -76,20 +83,28 @@ function renounceOwnership() public pure
 ### register
 
 
-Assigns the next sequential XBAN to `target`.
+Assigns the next sequential XHASH for `name` to `target`.
 
 Anyone may register any nonzero Ethereum address. The registrar gains
 no ownership, control, transfer rights, or other authority over the
-target address or its XBAN.
+target address or its XHASH.
+
+The caller chooses `name`. The contract assigns the next unused
+counter for that name. The first registration of `alice` becomes
+`alice#1`. The next becomes `alice#2`. A single-character name such
+as `x` is valid and becomes `x#1`.
+
+Names must be 1–20 characters of `[a-z0-9-]`, must not start or end
+with `-`, and must not contain consecutive hyphens (`--`).
 
 Overpayment is accepted and refunded.
 
 Fee allocation:
-- 0.0002 ETH is burned through DETH and credited by DETH to `msg.sender`.
-- 0.0003 ETH is credited to the current XBAN owner.
+- 0.0004 ETH is burned through DETH and credited by DETH to `msg.sender`.
+- 0.0006 ETH is credited to the current XHASH owner.
 
 ```solidity
-function register(address target) external payable returns (uint64 number)
+function register(address target, string name) external payable returns (uint64 number)
 ```
 
 
@@ -98,12 +113,13 @@ function register(address target) external payable returns (uint64 number)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | target | address | Nonzero address to register. |
+| name | string | Name to register. |
 
 #### Return Values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned XBAN account number. |
+| number | uint64 | Assigned counter for `name`. |
 
 ### claimFees
 
@@ -140,15 +156,15 @@ function claimFeesToSelf() external
 ### addressOf
 
 
-Returns the address associated with an XBAN account number.
+Returns the address associated with a name and counter.
 
-Returns `address(0)` when there is no registration for `number`.
-That includes account number zero and values outside the valid range,
-which are never assigned. `address(0)` itself is unassignable, so this
-return value is never a real mapping.
+Returns `address(0)` when there is no registration for that pair.
+That includes invalid names, counter zero, and values outside the
+valid range, which are never assigned. `address(0)` itself is
+unassignable, so this return value is never a real mapping.
 
 ```solidity
-function addressOf(uint64 number) external view returns (address target)
+function addressOf(string name, uint64 number) external view returns (address target)
 ```
 
 
@@ -156,7 +172,8 @@ function addressOf(uint64 number) external view returns (address target)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | XBAN account number. |
+| name | string | Name component. |
+| number | uint64 | Counter component. |
 
 #### Return Values
 
@@ -164,10 +181,58 @@ function addressOf(uint64 number) external view returns (address target)
 | ---- | ---- | ----------- |
 | target | address | Permanently associated address, or address(0). |
 
+### resolve
+
+
+Returns the address associated with a canonical XHASH string.
+
+Returns `address(0)` when the string is malformed or unregistered.
+
+```solidity
+function resolve(string xhash) external view returns (address target)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| xhash | string | Canonical identifier such as `alice#1`. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| target | address | Permanently associated address, or address(0). |
+
+### nameOf
+
+
+Returns the name assigned to an address.
+
+Returns an empty string if the address is not registered.
+
+```solidity
+function nameOf(address target) external view returns (string name)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| target | address | Address to look up. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Assigned name, or an empty string. |
+
 ### numberOf
 
 
-Returns the XBAN account number assigned to an address.
+Returns the counter assigned to an address.
 
 Returns zero if the address is not registered.
 
@@ -186,12 +251,37 @@ function numberOf(address target) external view returns (uint64 number)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned XBAN account number, or zero. |
+| number | uint64 | Assigned counter, or zero. |
+
+### recordOf
+
+
+Returns the name and counter assigned to an address.
+
+Returns `("", 0)` if the address is not registered.
+
+```solidity
+function recordOf(address target) external view returns (string name, uint64 number)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| target | address | Address to look up. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Assigned name, or an empty string. |
+| number | uint64 | Assigned counter, or zero. |
 
 ### isRegistered
 
 
-Returns whether an address has a registered XBAN.
+Returns whether an address has a registered XHASH.
 
 The zero address always returns false as it's unassignable.
 
@@ -210,18 +300,50 @@ function isRegistered(address target) external view returns (bool registered)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| registered | bool | True if the address has an XBAN. |
+| registered | bool | True if the address has an XHASH. |
+
+### nextNumberOf
+
+
+Returns the next counter that would be assigned to `name`.
+
+Returns 1 if the name has never been registered.
+
+After the final counter is assigned, this becomes MAX_NUMBER + 1,
+which represents permanent exhaustion for that name.
+
+```solidity
+function nextNumberOf(string name) external view returns (uint64 number)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Name to look up. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| number | uint64 | Next counter for `name`. |
 
 ### registrationOpen
 
 
-Returns whether additional registrations are possible.
+Returns whether additional registrations of `name` are possible.
 
 ```solidity
-function registrationOpen() external view returns (bool)
+function registrationOpen(string name) external view returns (bool)
 ```
 
 
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Name to check. |
 
 
 ### getPendingFees
@@ -246,21 +368,17 @@ function getPendingFees(address account) external view returns (uint256 amount)
 | ---- | ---- | ----------- |
 | amount | uint256 | Pending ETH amount. |
 
-### xbanOf
+### xhashOf
 
 
-Returns the canonical compact XBAN for a registered address.
+Returns the canonical XHASH for a registered address.
 
-Example compact form:
+Example:
 
-    XE230000000000000001
-
-Human-readable display:
-
-    XE 23 0000 0000 0000 0001
+    alice#1
 
 ```solidity
-function xbanOf(address target) external view returns (string xban)
+function xhashOf(address target) external view returns (string xhash)
 ```
 
 
@@ -274,80 +392,26 @@ function xbanOf(address target) external view returns (string xban)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| xban | string | Canonical compact XBAN without spaces. |
+| xhash | string | Canonical identifier `name#number`. |
 
 ### format
 
 
-Formats an account number as a canonical compact XBAN.
-
-Example compact form:
-
-    XE230000000000000001
-
-Human-readable display:
-
-    XE 23 0000 0000 0000 0001
-
-Formatting does not require the account number to have been assigned.
-This permits deterministic testing and precomputation.
-
-Account number zero and values above MAX_NUMBER are invalid.
-
-```solidity
-function format(uint64 number) public pure returns (string xban)
-```
-
-
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| number | uint64 | Numeric XBAN account number. |
-
-#### Return Values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| xban | string | Canonical compact XBAN without spaces. |
-
-### checksumOf
-
-
-Returns the IBAN-style MOD-97 checksum for an account number.
-
-Examples:
-- `checksumOf(1) == 23`
-- `checksumOf(2) == 93`
-
-```solidity
-function checksumOf(uint64 number) external pure returns (uint8 checksum)
-```
-
-
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| number | uint64 | Numeric XBAN account number. |
-
-#### Return Values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| checksum | uint8 | Checksum represented numerically. |
-
-### accountComponentOf
-
-
-Returns the zero-padded sixteen-digit account component.
+Formats a name and counter as a canonical XHASH.
 
 Example:
 
-    accountComponentOf(12345) == "0000000000012345"
+    format("alice", 1) == "alice#1"
+    format("alice-bob", 2) == "alice-bob#2"
+    format("x", 2) == "x#2"
+
+Formatting does not require the pair to have been assigned.
+This permits deterministic testing and precomputation.
+
+Invalid names, counter zero, and values above MAX_NUMBER revert.
 
 ```solidity
-function accountComponentOf(uint64 number) external pure returns (string account)
+function format(string name, uint64 number) public pure returns (string xhash)
 ```
 
 
@@ -355,13 +419,91 @@ function accountComponentOf(uint64 number) external pure returns (string account
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Numeric XBAN account number. |
+| name | string | Name component. |
+| number | uint64 | Counter component. |
 
 #### Return Values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| account | string | Sixteen-digit account-number component. |
+| xhash | string | Canonical identifier `name#number`. |
+
+### parse
+
+
+Splits a canonical XHASH into its name and counter.
+
+The input must contain exactly one `#`, with a valid name on the
+left and a valid unpadded decimal counter on the right.
+
+Examples:
+- `parse("alice#1")` returns `("alice", 1)`
+- `parse("x#2")` returns `("x", 2)`
+- `parse("alice-bob#1")` returns `("alice-bob", 1)`
+
+```solidity
+function parse(string xhash) external pure returns (string name, uint64 number)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| xhash | string | Canonical identifier such as `alice#1`. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Name component. |
+| number | uint64 | Counter component. |
+
+### isValidName
+
+
+Returns whether `name` is valid.
+
+```solidity
+function isValidName(string name) external pure returns (bool valid)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Name to check. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| valid | bool | True if the name can be registered. |
+
+### nameKeyOf
+
+
+Returns the keccak256 hash of a name.
+
+Reverts if the name is invalid.
+
+```solidity
+function nameKeyOf(string name) external pure returns (bytes32 nameKey)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| name | string | Name to hash. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| nameKey | bytes32 | keccak256 of the name. |
 
 
 ## Events
@@ -369,10 +511,10 @@ function accountComponentOf(uint64 number) external pure returns (string account
 ### Registered
 
 
-Emitted whenever an XBAN is assigned.
+Emitted whenever an XHASH is assigned.
 
 ```solidity
-event Registered(uint64 number, address target, address registrar)
+event Registered(bytes32 nameKey, address target, address registrar, string name, uint64 number)
 ```
 
 
@@ -380,9 +522,11 @@ event Registered(uint64 number, address target, address registrar)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Sequential XBAN account number. |
-| target | address | Address associated with the XBAN. |
+| nameKey | bytes32 | keccak256 of the name. |
+| target | address | Address associated with the XHASH. |
 | registrar | address | Address that paid for the registration. |
+| name | string | Name component. |
+| number | uint64 | Sequential counter assigned for that name. |
 
 
 
@@ -450,26 +594,26 @@ uint256 OWNER_FEE
 
 
 
-### ACCOUNT_LENGTH
+### MIN_NAME_LENGTH
 
 
-Number of decimal digits in the account-number component.
+Minimum number of characters in a name.
 
 ```solidity
-uint256 ACCOUNT_LENGTH
+uint256 MIN_NAME_LENGTH
 ```
 
 
 
 
 
-### XBAN_LENGTH
+### MAX_NAME_LENGTH
 
 
-Length of a compact XBAN: 2 prefix + 2 checksum + 16 account.
+Maximum number of characters in a name.
 
 ```solidity
-uint256 XBAN_LENGTH
+uint256 MAX_NAME_LENGTH
 ```
 
 
@@ -479,7 +623,7 @@ uint256 XBAN_LENGTH
 ### MAX_NUMBER
 
 
-Largest account number representable by sixteen decimal digits.
+Largest counter representable by sixteen decimal digits.
 
 10^16 - 1 = 9,999,999,999,999,999 (just under ten quadrillion)
 
@@ -504,19 +648,22 @@ address DETH
 
 
 
-### nextNumber
 
+## Types
 
-Account number assigned to the next registration.
-
-Starts at 1. After the final number is assigned, this becomes
-MAX_NUMBER + 1, which represents permanent exhaustion.
+### Record
 
 ```solidity
-uint64 nextNumber
+struct Record {
+  string name;
+  uint64 number;
 ```
 
 
+
+
+_Permanent name and counter assigned to an address.
+`number == 0` means the address is not registered._
 
 
 

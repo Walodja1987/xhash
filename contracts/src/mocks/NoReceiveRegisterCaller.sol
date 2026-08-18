@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {IXBAN} from "../interfaces/IXBAN.sol";
+import {IXHASH} from "../interfaces/IXHASH.sol";
 
 /// @title NoReceiveRegisterCaller
-/// @notice Calls `XBAN.register` but cannot accept ETH, used to test refund failures.
+/// @notice Calls `XHASH.register` but cannot accept ETH, used to test refund failures.
 contract NoReceiveRegisterCaller {
-    function register(address xban, address target) external payable {
-        IXBAN(xban).register{value: msg.value}(target);
+    function register(
+        address xhash,
+        address target,
+        string calldata name
+    ) external payable {
+        IXHASH(xhash).register{value: msg.value}(target, name);
     }
 }

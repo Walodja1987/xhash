@@ -1,5 +1,5 @@
 name: "Feature Request"
-description: "Suggest an idea for XBAN."
+description: "Suggest an idea for XHASH."
 title: "[Feature-Request]: "
 labels:
   - enhancement
@@ -8,8 +8,8 @@ assignees:
 body:
   - attributes:
       value: |
-        Please check the [issues tab](https://github.com/Walodja1987/xban/issues) to avoid duplicates.
-        Thanks for taking the time to provide feedback on XBAN!
+        Please check the [issues tab](https://github.com/Walodja1987/xhash/issues) to avoid duplicates.
+        Thanks for taking the time to provide feedback on XHASH!
     type: markdown
 
   - attributes:
