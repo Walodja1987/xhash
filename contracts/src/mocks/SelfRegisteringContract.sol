@@ -18,13 +18,13 @@ contract SelfRegisteringContract {
         name = _name;
 
         if (registerNow) {
-            xhash.register{value: msg.value}(address(this), _name);
+            xhash.register{value: msg.value}(_name);
         }
     }
 
     /// @notice Registers an XHASH for this contract after deployment.
     function register() external payable {
-        xhash.register{value: msg.value}(address(this), name);
+        xhash.register{value: msg.value}(name);
     }
 
     /// @notice Accept ETH refunds from XHASH on overpayment.

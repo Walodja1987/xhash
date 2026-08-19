@@ -107,7 +107,7 @@ describe("XHASH", function () {
       await expect(
         s.xhash
           .connect(s.user1)
-          .register(s.user1.address, "alice", { value: REGISTRATION_FEE }),
+          .register("alice", { value: REGISTRATION_FEE }),
       )
         .to.emit(s.xhash, "Registered")
         .withArgs(
@@ -126,30 +126,18 @@ describe("XHASH", function () {
       expect(await s.xhash.xhashOf(s.user1.address)).to.equal("alice#1");
     });
 
-    it("Should allow anyone to register any nonzero address", async () => {
-      const s = await loadFixture(setup);
-
-      await s.xhash
-        .connect(s.user1)
-        .register(s.user2.address, "alice", { value: REGISTRATION_FEE });
-
-      expect(await s.xhash.numberOf(s.user2.address)).to.equal(1n);
-      expect(await s.xhash.addressOf("alice", 1n)).to.equal(s.user2.address);
-      expect(await s.xhash.isRegistered(s.user1.address)).to.equal(false);
-    });
-
     it("Should allocate sequential numbers per name", async () => {
       const s = await loadFixture(setup);
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
       await s.xhash
         .connect(s.user2)
-        .register(s.user2.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
       await s.xhash
         .connect(s.user3)
-        .register(s.user3.address, "bob", { value: REGISTRATION_FEE });
+        .register("bob", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.xhashOf(s.user1.address)).to.equal("alice#1");
       expect(await s.xhash.xhashOf(s.user2.address)).to.equal("alice#2");
@@ -163,10 +151,10 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "x", { value: REGISTRATION_FEE });
+        .register("x", { value: REGISTRATION_FEE });
       await s.xhash
         .connect(s.user2)
-        .register(s.user2.address, "alice-bob", { value: REGISTRATION_FEE });
+        .register("alice-bob", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.xhashOf(s.user1.address)).to.equal("x#1");
       expect(await s.xhash.xhashOf(s.user2.address)).to.equal("alice-bob#1");
@@ -184,7 +172,7 @@ describe("XHASH", function () {
 
       const tx = await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: payment });
+        .register("alice", { value: payment });
       const receipt = await tx.wait();
       const gasUsed = receipt!.gasUsed * receipt!.gasPrice;
 
@@ -201,25 +189,18 @@ describe("XHASH", function () {
       );
     });
 
-    it("Should credit DETH to the registrar, not the target", async () => {
+    it("Should revert when address is already registered", async () => {
       const s = await loadFixture(setup);
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user2.address, "alice", { value: REGISTRATION_FEE });
-
-      expect(await s.deth.burned(s.user1.address)).to.equal(BURN_AMOUNT);
-      expect(await s.deth.burned(s.user2.address)).to.equal(0n);
-    });
-
-    it("Should revert for zero target", async () => {
-      const s = await loadFixture(setup);
+        .register("alice", { value: REGISTRATION_FEE });
 
       await expect(
         s.xhash
           .connect(s.user1)
-          .register(ethers.ZeroAddress, "alice", { value: REGISTRATION_FEE }),
-      ).to.be.revertedWith("XHASH: zero target");
+          .register("bob", { value: REGISTRATION_FEE }),
+      ).to.be.revertedWith("XHASH: address already registered");
     });
 
     it("Should revert for insufficient payment", async () => {
@@ -228,24 +209,10 @@ describe("XHASH", function () {
       await expect(
         s.xhash
           .connect(s.user1)
-          .register(s.user1.address, "alice", {
+          .register("alice", {
             value: REGISTRATION_FEE - 1n,
           }),
       ).to.be.revertedWith("XHASH: insufficient payment");
-    });
-
-    it("Should revert when address is already registered", async () => {
-      const s = await loadFixture(setup);
-
-      await s.xhash
-        .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
-
-      await expect(
-        s.xhash
-          .connect(s.user2)
-          .register(s.user1.address, "bob", { value: REGISTRATION_FEE }),
-      ).to.be.revertedWith("XHASH: address already registered");
     });
 
     it("Should revert for an invalid name", async () => {
@@ -254,7 +221,7 @@ describe("XHASH", function () {
       await expect(
         s.xhash
           .connect(s.user1)
-          .register(s.user1.address, "Alice", { value: REGISTRATION_FEE }),
+          .register("Alice", { value: REGISTRATION_FEE }),
       ).to.be.revertedWith("XHASH: invalid name");
     });
 
@@ -264,7 +231,7 @@ describe("XHASH", function () {
       await caller.waitForDeployment();
 
       await expect(
-        caller.register(await s.xhash.getAddress(), s.user1.address, "alice", {
+        caller.register(await s.xhash.getAddress(), "alice", {
           value: REGISTRATION_FEE + 1n,
         }),
       ).to.be.revertedWith("XHASH: refund failed");
@@ -279,7 +246,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.numberOf(s.user1.address)).to.equal(MAX_NUMBER);
       expect(await s.xhash.nextNumberOf("alice")).to.equal(MAX_NUMBER + 1n);
@@ -288,12 +255,12 @@ describe("XHASH", function () {
       await expect(
         s.xhash
           .connect(s.user2)
-          .register(s.user2.address, "alice", { value: REGISTRATION_FEE }),
+          .register("alice", { value: REGISTRATION_FEE }),
       ).to.be.revertedWith("XHASH: number space exhausted");
 
       await s.xhash
         .connect(s.user2)
-        .register(s.user2.address, "bob", { value: REGISTRATION_FEE });
+        .register("bob", { value: REGISTRATION_FEE });
       expect(await s.xhash.xhashOf(s.user2.address)).to.equal("bob#1");
     });
   });
@@ -321,7 +288,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
 
       const record = await s.xhash.recordOf(s.user1.address);
       expect(record.name).to.equal("alice");
@@ -403,7 +370,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.xhashOf(s.user1.address)).to.equal("alice#1");
     });
@@ -463,7 +430,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
       expect(await s.xhash.getPendingFees(s.owner.address)).to.equal(OWNER_FEE);
 
       const initialRecipient = await ethers.provider.getBalance(
@@ -481,7 +448,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user2)
-        .register(s.user2.address, "bob", { value: REGISTRATION_FEE });
+        .register("bob", { value: REGISTRATION_FEE });
 
       const ownerBalanceBefore = await ethers.provider.getBalance(
         s.owner.address,
@@ -511,7 +478,7 @@ describe("XHASH", function () {
       const s = await loadFixture(setup);
       await s.xhash
         .connect(s.user1)
-        .register(s.user1.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
 
       const revertingReceiver = await ethers.deployContract(
         "RevertingReceiver",
@@ -550,7 +517,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user2)
-        .register(s.user2.address, "alice", { value: REGISTRATION_FEE });
+        .register("alice", { value: REGISTRATION_FEE });
       expect(await s.xhash.getPendingFees(s.owner.address)).to.equal(OWNER_FEE);
 
       await s.xhash.connect(s.owner).transferOwnership(s.user1.address);
@@ -561,7 +528,7 @@ describe("XHASH", function () {
 
       await s.xhash
         .connect(s.user3)
-        .register(s.user3.address, "bob", { value: REGISTRATION_FEE });
+        .register("bob", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.getPendingFees(s.owner.address)).to.equal(OWNER_FEE);
       expect(await s.xhash.getPendingFees(s.user1.address)).to.equal(OWNER_FEE);

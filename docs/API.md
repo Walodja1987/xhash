@@ -35,7 +35,7 @@ Name rules (same charset and hyphen rules as XNS labels):
 Core properties:
 - Every valid XHASH maps to exactly one nonzero Ethereum address.
 - Every address can receive at most one XHASH.
-- Anyone may pay to register a name for any nonzero Ethereum address.
+- Only `msg.sender` may register, and only for itself.
 - Registrations are permanent, immutable, and non-transferable.
 - Counters are allocated sequentially per name, starting at 1.
 - Registrants cannot select their counter.
@@ -83,11 +83,10 @@ function renounceOwnership() public pure
 ### register
 
 
-Assigns the next sequential XHASH for `name` to `target`.
+Assigns the next sequential XHASH for `name` to `msg.sender`.
 
-Anyone may register any nonzero Ethereum address. The registrar gains
-no ownership, control, transfer rights, or other authority over the
-target address or its XHASH.
+Only the caller may register, and only for itself. There is no
+sponsored registration for another address.
 
 The caller chooses `name`. The contract assigns the next unused
 counter for that name. The first registration of `alice` becomes
@@ -104,7 +103,7 @@ Fee allocation:
 - 0.0006 ETH is credited to the current XHASH owner.
 
 ```solidity
-function register(address target, string name) external payable returns (uint64 number)
+function register(string name) external payable returns (uint64 number)
 ```
 
 
@@ -112,7 +111,6 @@ function register(address target, string name) external payable returns (uint64 
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| target | address | Nonzero address to register. |
 | name | string | Name to register. |
 
 #### Return Values

@@ -16,7 +16,6 @@ interface IXHASH {
     );
 
     function register(
-        address target,
         string calldata name
     ) external payable returns (uint64 number);
     function claimFees(address recipient) external;

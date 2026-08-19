@@ -30,7 +30,7 @@
   "function parse(string) pure returns (string, uint64)",
   "function pendingOwner() view returns (address)",
   "function recordOf(address) view returns (string, uint64)",
-  "function register(address,string) payable returns (uint64)",
+  "function register(string) payable returns (uint64)",
   "function registrationOpen(string) view returns (bool)",
   "function renounceOwnership() pure",
   "function resolve(string) view returns (address)",

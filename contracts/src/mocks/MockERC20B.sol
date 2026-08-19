@@ -31,7 +31,7 @@ contract MockERC20B is ERC20 {
     /// @notice Registers an XHASH for this contract.
     /// @dev Excess payment is refunded by XHASH to this contract.
     function register() external payable {
-        xhash.register{value: msg.value}(address(this), nameToRegister);
+        xhash.register{value: msg.value}(nameToRegister);
     }
 
     /// @notice Accept ETH refunds from XHASH on overpayment.

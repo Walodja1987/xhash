@@ -39,7 +39,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// Core properties:
 /// - Every valid XHASH maps to exactly one nonzero Ethereum address.
 /// - Every address can receive at most one XHASH.
-/// - Anyone may pay to register a name for any nonzero Ethereum address.
+/// - Only `msg.sender` may register, and only for itself.
 /// - Registrations are permanent, immutable, and non-transferable.
 /// - Counters are allocated sequentially per name, starting at 1.
 /// - Registrants cannot select their counter.
@@ -170,11 +170,10 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     // State-modifying functions
     // =========================================================================
 
-    /// @notice Assigns the next sequential XHASH for `name` to `target`.
+    /// @notice Assigns the next sequential XHASH for `name` to `msg.sender`.
     ///
-    /// Anyone may register any nonzero Ethereum address. The registrar gains
-    /// no ownership, control, transfer rights, or other authority over the
-    /// target address or its XHASH.
+    /// Only the caller may register, and only for itself. There is no
+    /// sponsored registration for another address.
     ///
     /// The caller chooses `name`. The contract assigns the next unused
     /// counter for that name. The first registration of `alice` becomes
@@ -190,14 +189,13 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     /// - 0.0004 ETH is burned through DETH and credited by DETH to `msg.sender`.
     /// - 0.0006 ETH is credited to the current XHASH owner.
     ///
-    /// @param target Nonzero address to register.
     /// @param name Name to register.
     /// @return number Assigned counter for `name`.
     function register(
-        address target,
         string calldata name
     ) external payable nonReentrant returns (uint64 number) {
-        require(target != address(0), "XHASH: zero target");
+        address target = msg.sender;
+
         require(
             msg.value >= REGISTRATION_FEE,
             "XHASH: insufficient payment"
@@ -505,7 +503,7 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     /// @dev Burns part of the registration fee, credits the protocol fee,
     /// and refunds any excess payment.
     function _processETHPayment() private {
-        // DETH credits the payer or sponsor that funded the registration.
+        // DETH credits the caller that funded the registration.
         IDETH(DETH).burn{value: BURN_AMOUNT}(msg.sender);
 
         /*

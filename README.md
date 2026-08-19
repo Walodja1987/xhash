@@ -81,7 +81,7 @@ XHASH was designed around the following set of principles.
 - **Human-readable** — names such as `alice` and `x` instead of hex addresses.
 - **Sequential** — counters are allocated per name in registration order; users cannot choose or auction them.
 - **Immutable** — mappings never expire and cannot be changed.
-- **Permissionless** — anyone can pay to sponsor an XHASH for any nonzero address, including smart contracts.
+- **Permissionless** — any address or smart contract may register itself by calling `register`.
 - **Simple** — mappings are 1:1, making lookups straightforward.
 - **Decentralized** — no governance.
 
@@ -91,23 +91,15 @@ XHASH assigns a permanent name and sequential counter to Ethereum addresses. Eac
 
 ### 4.1 Registration
 
-To register an XHASH for your own address, call `register` with that address and a name, and pay the one-time fee of **0.001 ETH**:
+To register an XHASH for your own address, call `register` with a name and pay the one-time fee of **0.001 ETH**:
 
 ```
-register(address alice, "alice")
+register("alice")
 ```
 
 The next unused counter for that name is assigned permanently. Counters cannot be chosen.
 
-Anyone may also pay to register an XHASH for another address, including a smart contract. The payer gains no ownership or control over the address or its XHASH — only a permanent mapping is created.
-
-For example, Alice may sponsor Bob with the same name:
-
-```
-register(address bob, "alice")
-```
-
-After confirmation, Bob holds `alice#2` if Alice already holds `alice#1`.
+Smart contracts may register themselves by calling `register` from their own code. The caller always receives the XHASH — there is no sponsored registration for another address.
 
 ### 4.2 Resolution
 
@@ -243,7 +235,7 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 
 | Function | Description |
 |----------|-------------|
-| `register(address, string)` | Registers the next available XHASH for a name and address. |
+| `register(string)` | Registers the next available XHASH for a name to `msg.sender`. |
 | `addressOf(string, uint64)` | Resolves a name and counter to an Ethereum address. |
 | `resolve(string)` | Resolves a canonical identifier such as `alice#1`. |
 | `nameOf(address)` | Returns the name assigned to an address. |

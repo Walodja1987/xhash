@@ -1,5 +1,5 @@
 /**
- * Script to register an XHASH for a target address
+ * Script to register an XHASH for the signer
  *
  * USAGE:
  * `npx hardhat run scripts/examples/register.ts --network <network_name>`
@@ -30,9 +30,6 @@ const RED = "\x1b[31m";
 // Name to register (counter is assigned automatically)
 const name = "alice";
 
-// Target address to register (null = register the signer)
-const targetAddress: string | null = null;
-
 // Signer index that pays the registration fee
 const signerIndex = 0;
 
@@ -48,33 +45,27 @@ async function main() {
   const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
   const signers = await hre.ethers.getSigners();
   const signer = signers[signerIndex];
-  const target = targetAddress ?? signer.address;
-
-  if (!hre.ethers.isAddress(target) || target === hre.ethers.ZeroAddress) {
-    throw new Error(`Invalid target address: ${target}`);
-  }
 
   const fee = await xhash.REGISTRATION_FEE();
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
   console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
-  console.log(`Registrar: ${GREEN}${signer.address}${RESET}`);
-  console.log(`Target: ${GREEN}${target}${RESET}`);
+  console.log(`Registrant: ${GREEN}${signer.address}${RESET}`);
   console.log(`Name: ${GREEN}${name}${RESET}`);
   console.log(`Fee: ${GREEN}${formatEther(fee)} ETH${RESET}\n`);
 
-  if (await xhash.isRegistered(target)) {
-    const identifier = await xhash.xhashOf(target);
-    console.log(`Target is already registered as ${identifier}\n`);
+  if (await xhash.isRegistered(signer.address)) {
+    const identifier = await xhash.xhashOf(signer.address);
+    console.log(`Address is already registered as ${identifier}\n`);
     return;
   }
 
   console.log("Registering...\n");
-  const tx = await xhash.connect(signer).register(target, name, { value: fee });
+  const tx = await xhash.connect(signer).register(name, { value: fee });
   console.log(`Transaction hash: ${GREEN}${tx.hash}${RESET}\n`);
   await tx.wait();
 
-  const identifier = await xhash.xhashOf(target);
+  const identifier = await xhash.xhashOf(signer.address);
 
   console.log(`${GREEN}✓ Registered successfully!${RESET}\n`);
   console.log(`XHASH: ${GREEN}${identifier}${RESET}\n`);

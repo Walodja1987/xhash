@@ -8,9 +8,8 @@ import {IXHASH} from "../interfaces/IXHASH.sol";
 contract NoReceiveRegisterCaller {
     function register(
         address xhash,
-        address target,
         string calldata name
     ) external payable {
-        IXHASH(xhash).register{value: msg.value}(target, name);
+        IXHASH(xhash).register{value: msg.value}(name);
     }
 }

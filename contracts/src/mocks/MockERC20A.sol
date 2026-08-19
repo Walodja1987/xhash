@@ -26,7 +26,7 @@ contract MockERC20A is ERC20 {
         _mint(msg.sender, _initialSupply);
 
         if (registerNow) {
-            IXHASH(_xhash).register{value: msg.value}(address(this), xhashName);
+            IXHASH(_xhash).register{value: msg.value}(xhashName);
         }
     }
 
