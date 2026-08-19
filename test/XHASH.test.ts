@@ -9,7 +9,7 @@ describe("XHASH", function () {
   const REGISTRATION_FEE = ethers.parseEther("0.001");
   const BURN_AMOUNT = ethers.parseEther("0.0004");
   const OWNER_FEE = ethers.parseEther("0.0006");
-  const MAX_NUMBER = 9_999_999_999_999_999n;
+  const MAX_NUMBER = 999_999n;
   // Ownable (slot 0) + Ownable2Step (slot 1) + two mappings (slots 2–3).
   // ReentrancyGuard uses namespaced storage, so _nextNumberOf is at slot 4.
   const NEXT_NUMBER_OF_SLOT = 4n;

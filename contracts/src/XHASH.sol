@@ -6,6 +6,14 @@ import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
+///////////////////////////////////
+// __   ___  _  __    __  _  _   // 
+// \ \_/ / || |/  \ /' _/| || |  //
+// > , <| >< | /\ |`._`.| >< |   //
+// _/_ \_\_||_|_||_||___/|_||_|  //
+//                               //
+///////////////////////////////////
+
 /// @title XHASH
 /// @author Wladimir Weinbender (DIVA Technologies AG)
 ///
@@ -57,10 +65,10 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// Accrued fees remain claimable by the address to which they were originally
 /// credited. Transferring ownership affects only future protocol fees.
 ///
-/// If a name's sixteen-digit counter space is exhausted (just under ten
-/// quadrillion (10^16 − 1) registrations of that name) further registrations
-/// of that name permanently stop. Other names remain registrable. Existing
-/// XHASHes remain valid and resolvable indefinitely.
+/// If a name's counter space is exhausted (999,999 registrations of that
+/// name) further registrations of that name permanently stop. Other names
+/// remain registrable. Existing XHASHes remain valid and resolvable
+/// indefinitely.
 contract XHASH is Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
     // Types
@@ -113,11 +121,12 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     uint256 public constant MAX_NAME_LENGTH = 20;
 
     /**
-     * @notice Largest counter representable by sixteen decimal digits.
+     * @notice Largest assignable counter (six decimal digits, unpadded).
      *
-     * 10^16 - 1 = 9,999,999,999,999,999 (just under ten quadrillion)
+     * 999,999 registrations per name. Canonical identifiers are at most
+     * 27 characters (`20`-char name + `#` + `999999`).
      */
-    uint64 public constant MAX_NUMBER = 9_999_999_999_999_999;
+    uint64 public constant MAX_NUMBER = 999_999;
 
     /// @notice DETH contract used to burn part of each registration fee.
     address public constant DETH =
@@ -538,7 +547,7 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     // Internal formatting and validation functions
     // =========================================================================
 
-    /// @dev Rejects zero and values outside the sixteen-digit counter space.
+    /// @dev Rejects zero and values above MAX_NUMBER.
     function _validateNumber(uint64 number) private pure {
         require(
             number > 0 && number <= MAX_NUMBER,

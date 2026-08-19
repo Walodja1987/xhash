@@ -1,16 +1,13 @@
 # XHASH – Human-Readable Identifiers for Ethereum
 
 ```
-/////////////////////////////////////////////////
-//                                             //
-//  __   ___  __    __       ___           __  //
-//  \ \ /  / |  |  |  |     /   \         |  | //
-//   \ V  /  |  |__|  |    /  ^  \        |  | //
-//    > <    |   __   |   /  /_\  \       |  | //
-//   / . \   |  |  |  |  /  _____  \      |  | //
-//  /__/ \__\|__|  |__| /__/     \__\     |__| //
-//                                             //
-/////////////////////////////////////////////////
+///////////////////////////////////
+// __   ___  _  __    __  _  _   // 
+// \ \_/ / || |/  \ /' _/| || |  //
+// > , <| >< | /\ |`._`.| >< |   //
+// _/_ \_\_||_|_||_||___/|_||_|  //
+//                               //
+///////////////////////////////////
 ```
 
 ## Table of Contents
@@ -143,13 +140,13 @@ bool ok = xhash.isRegistered(target);
 
 ### 4.3 Counter Space
 
-Each name has an independent sixteen-digit counter space.
+Each name has an independent counter space of up to **999,999** registrations.
 
-This provides just below **10 quadrillion** (10<sup>16</sup>-1) possible counters **per name**.
+Counters are unpadded decimal digits (1–6 characters after `#`). A canonical XHASH is at most **27 characters** (20-character name + `#` + `999999`), shorter than a 42-character Ethereum address.
 
 The first registration of a name receives counter 1.
 
-The final possible registration of that name receives counter 9,999,999,999,999,999.
+The final possible registration of that name receives counter 999,999.
 
 If a name's counter space is exhausted, further registrations of that name permanently stop. Other names remain registrable.
 
@@ -203,7 +200,7 @@ XHASH needs only two lookups:
 
 See [Resolution](#42-resolution) for the flow and [API](#9-api) for the full surface.
 
-**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the counter (`alice#01` is invalid).
+**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the counter (`alice#01` is invalid). Counters are at most six digits (`999999`).
 
 ## 8. Contract Ownership
 

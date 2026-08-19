@@ -53,10 +53,10 @@ Registration economics:
 Accrued fees remain claimable by the address to which they were originally
 credited. Transferring ownership affects only future protocol fees.
 
-If a name's sixteen-digit counter space is exhausted (just under ten
-quadrillion (10^16 − 1) registrations of that name) further registrations
-of that name permanently stop. Other names remain registrable. Existing
-XHASHes remain valid and resolvable indefinitely.
+If a name's counter space is exhausted (999,999 registrations of that
+name) further registrations of that name permanently stop. Other names
+remain registrable. Existing XHASHes remain valid and resolvable
+indefinitely.
 
 
 
@@ -621,9 +621,11 @@ uint256 MAX_NAME_LENGTH
 ### MAX_NUMBER
 
 
-Largest counter representable by sixteen decimal digits.
+Largest assignable counter (six decimal digits, unpadded).
 
-10^16 - 1 = 9,999,999,999,999,999 (just under ten quadrillion)
+999,999 registrations per name. Canonical identifiers are at most
+27 characters (`20`-char name + `#` + `999999`), shorter than a
+42-character Ethereum address.
 
 ```solidity
 uint64 MAX_NUMBER
