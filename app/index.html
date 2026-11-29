@@ -630,7 +630,7 @@
         margin-bottom: 0.75rem;
       }
       .devCard p {
-        margin: 0 auto 1.35rem;
+        margin: 0 auto 1.1rem;
         max-width: 32rem;
         color: var(--muted-foreground);
         line-height: 1.55;
@@ -639,6 +639,25 @@
         font-family: var(--font-mono);
         font-size: 0.92em;
         color: var(--foreground);
+      }
+      .devSnippet {
+        display: block;
+        margin: 0 auto 1.35rem;
+        max-width: 32rem;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        line-height: 1.45;
+        color: var(--foreground);
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 0.15rem);
+        padding: 0.75rem 1rem;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .devSnippet .str {
+        color: var(--primary);
       }
       .devCard .btn.outline {
         display: inline-flex;
@@ -1001,9 +1020,10 @@
           <span class="devEyebrow">For developers</span>
           <h2 id="devTitle">Bring XHASH to your app</h2>
           <p>
-            XHASH is a simple on-chain registry. Resolve a <code>name#number</code> to its permanently
+            XHASH is a simple on-chain registry. Resolve <code>alice#34</code> to its
             associated Ethereum address with a single read call.
           </p>
+          <pre class="devSnippet" aria-label="Example resolve call"><code>const address = await xhash.resolve(<span class="str">"alice#34"</span>);</code></pre>
           <a
             class="btn outline"
             href="https://github.com/Walodja1987/xhash/blob/main/docs/API.md"
