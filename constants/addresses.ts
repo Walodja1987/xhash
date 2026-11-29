@@ -2,7 +2,7 @@
 // Fill in after deployment; empty string means not yet deployed on that network.
 export const XHASH_ADDRESS: Record<string, string> = {
   ethMain: "",
-  sepolia: "",
+  sepolia: "0x6419E8Ec8454CE168F2d1E458eed5ce4516F8f8F",
 };
 
 export const DETH_ADDRESS: Record<string, string> = {
