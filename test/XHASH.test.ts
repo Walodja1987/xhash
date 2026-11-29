@@ -5,7 +5,6 @@ import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/signers";
 import { Contract } from "ethers";
 
 describe("XHASH", function () {
-  const DETH_ADDRESS = "0xE46861C9f28c46F27949fb471986d59B256500a7";
   const REGISTRATION_FEE = ethers.parseEther("0.001");
   const BURN_AMOUNT = ethers.parseEther("0.0004");
   const OWNER_FEE = ethers.parseEther("0.0006");
@@ -20,23 +19,19 @@ describe("XHASH", function () {
     deth: Contract;
   }
 
-  async function deployDethAtCanonicalAddress(): Promise<Contract> {
-    const dethDeployed = await ethers.deployContract("DETH");
-    await dethDeployed.waitForDeployment();
-    const dethBytecode = await ethers.provider.getCode(
-      await dethDeployed.getAddress(),
-    );
-    await ethers.provider.send("hardhat_setCode", [
-      DETH_ADDRESS,
-      dethBytecode,
-    ]);
-    return ethers.getContractAt("DETH", DETH_ADDRESS);
+  async function deployDeth(): Promise<Contract> {
+    const deth = await ethers.deployContract("DETH");
+    await deth.waitForDeployment();
+    return deth;
   }
 
   async function setup(): Promise<SetupOutput> {
     const [owner, user1, user2, user3] = await ethers.getSigners();
-    const deth = await deployDethAtCanonicalAddress();
-    const xhash = await ethers.deployContract("XHASH", [owner.address]);
+    const deth = await deployDeth();
+    const xhash = await ethers.deployContract("XHASH", [
+      owner.address,
+      await deth.getAddress(),
+    ]);
     await xhash.waitForDeployment();
 
     return { xhash, owner, user1, user2, user3, deth };
@@ -120,16 +115,25 @@ describe("XHASH", function () {
       expect(await s.xhash.MIN_NAME_LENGTH()).to.equal(1n);
       expect(await s.xhash.MAX_NAME_LENGTH()).to.equal(20n);
       expect(await s.xhash.MAX_NUMBER()).to.equal(MAX_NUMBER);
-      expect(await s.xhash.DETH()).to.equal(DETH_ADDRESS);
+      expect(await s.xhash.DETH()).to.equal(await s.deth.getAddress());
     });
 
     it("Should revert when owner is address(0)", async () => {
-      await deployDethAtCanonicalAddress();
+      const deth = await deployDeth();
       const XHASHFactory = await ethers.getContractFactory("XHASH");
 
       await expect(
-        XHASHFactory.deploy(ethers.ZeroAddress),
+        XHASHFactory.deploy(ethers.ZeroAddress, await deth.getAddress()),
       ).to.be.revertedWithCustomError(XHASHFactory, "OwnableInvalidOwner");
+    });
+
+    it("Should revert when DETH is address(0)", async () => {
+      const [owner] = await ethers.getSigners();
+      const XHASHFactory = await ethers.getContractFactory("XHASH");
+
+      await expect(
+        XHASHFactory.deploy(owner.address, ethers.ZeroAddress),
+      ).to.be.revertedWith("XHASH: zero deth");
     });
   });
 

@@ -148,8 +148,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     uint64 public constant MAX_NUMBER = 999_999;
 
     /// @notice DETH contract used to burn part of each registration fee.
-    address public constant DETH =
-        0xE46861C9f28c46F27949fb471986d59B256500a7;
+    address public immutable DETH;
 
     // -------------------------------------------------------------------------
     // Events
@@ -184,7 +183,14 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
 
     /// @param initialOwner Initial owner and recipient of future protocol fees.
-    constructor(address initialOwner) EIP712("XHASH", "1") Ownable(initialOwner) {}
+    /// @param deth Address of the DETH contract used for burns.
+    constructor(
+        address initialOwner,
+        address deth
+    ) EIP712("XHASH", "1") Ownable(initialOwner) {
+        require(deth != address(0), "XHASH: zero deth");
+        DETH = deth;
+    }
 
     /// @notice Renouncing ownership is disabled.
     ///

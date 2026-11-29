@@ -1,5 +1,5 @@
 [
-  "constructor(address)",
+  "constructor(address,address)",
   "error InvalidShortString()",
   "error OwnableInvalidOwner(address)",
   "error OwnableUnauthorizedAccount(address)",

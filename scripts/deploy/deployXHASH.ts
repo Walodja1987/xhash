@@ -18,6 +18,7 @@
  */
 
 import hre, { HardhatRuntimeEnvironment } from "hardhat";
+import { DETH_ADDRESS } from "../../constants/addresses";
 
 // Colour codes for terminal prints
 const RESET = "\x1b[0m";
@@ -64,8 +65,17 @@ export default async function main(hre: HardhatRuntimeEnvironment) {
     }\n`,
   );
 
+  const dethAddress = DETH_ADDRESS[hre.network.name];
+  if (!dethAddress || !hre.ethers.isAddress(dethAddress)) {
+    throw new Error(
+      `DETH address not set or invalid for network: ${hre.network.name}. Please update constants/addresses.ts`,
+    );
+  }
+
+  console.log(`DETH contract address: ${GREEN}${dethAddress}${RESET}\n`);
+
   const XHASH = await hre.ethers.getContractFactory("XHASH");
-  const xhash = await XHASH.deploy(ownerAddress);
+  const xhash = await XHASH.deploy(ownerAddress, dethAddress);
   await xhash.waitForDeployment();
 
   const contractAddress = await xhash.getAddress();
@@ -78,7 +88,7 @@ export default async function main(hre: HardhatRuntimeEnvironment) {
 
   await hre.run("verify:verify", {
     address: contractAddress,
-    constructorArguments: [ownerAddress],
+    constructorArguments: [ownerAddress, dethAddress],
   });
 
   console.log("\nDeployment and verification completed successfully!");
