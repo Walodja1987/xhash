@@ -1,0 +1,1900 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1b2230" />
+    <title>XHASH — Your 0x address, made human.</title>
+    <meta
+      name="description"
+      content="XHASH assigns permanent name#number identifiers to Ethereum addresses. Pick a name, get the next number, use it forever."
+    />
+    <meta property="og:title" content="XHASH — Your 0x address, made human." />
+    <meta
+      property="og:description"
+      content="Permanent, immutable, permissionless name#number identifiers for Ethereum addresses."
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2336c9d1'/%3E%3Cpath d='M12 8l-2 16M22 8l-2 16M7 13h19M6 19h19' stroke='%23071a2a' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: oklch(0.22 0.025 255);
+        --foreground: oklch(0.95 0.01 255);
+        --card: oklch(0.27 0.025 255);
+        --primary: oklch(0.73 0.14 190);
+        --primary-foreground: oklch(0.18 0.04 240);
+        --muted: oklch(0.31 0.025 255);
+        --muted-foreground: oklch(0.72 0.02 255);
+        --border: oklch(0.38 0.03 255);
+        --input: oklch(0.4 0.03 255);
+        --destructive: oklch(0.67 0.18 25);
+        --radius: 0.75rem;
+        --ok: oklch(0.78 0.14 160);
+        --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+          Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+          "Courier New", monospace;
+      }
+      * {
+        box-sizing: border-box;
+        border-color: var(--border);
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        color: var(--primary);
+      }
+      .mono {
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      /* ---------- backgrounds ---------- */
+      .registry-grid {
+        background-image:
+          linear-gradient(to right, oklch(0.95 0.01 255 / 0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, oklch(0.95 0.01 255 / 0.05) 1px, transparent 1px);
+        background-size: 44px 44px;
+        -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 40%, transparent 100%);
+        mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 40%, transparent 100%);
+      }
+      .hero-glow {
+        background:
+          radial-gradient(ellipse 60% 50% at 50% 0%, oklch(0.73 0.14 190 / 0.22), transparent 70%),
+          radial-gradient(ellipse 40% 40% at 85% 20%, oklch(0.65 0.15 255 / 0.12), transparent 70%);
+      }
+      .bgLayer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .heroWrap {
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* ---------- header ---------- */
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border-bottom: 1px solid var(--border);
+        background: oklch(0.22 0.025 255 / 0.85);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+      }
+      .topInner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+        height: 4rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 700;
+        font-size: 1.15rem;
+        letter-spacing: 0.04em;
+        color: var(--foreground);
+        text-decoration: none;
+      }
+      .logoMark {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.5rem;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .logoMark svg {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+      .headerActions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+
+      /* ---------- buttons ---------- */
+      button {
+        cursor: pointer;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius) - 0.125rem);
+        padding: 0.55rem 1rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        transition:
+          filter 0.15s,
+          background 0.15s;
+      }
+      .btn:hover:not(:disabled) {
+        filter: brightness(1.08);
+      }
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .btn.outline {
+        background: transparent;
+        color: var(--foreground);
+        border-color: var(--border);
+      }
+      .btn.outline:hover:not(:disabled) {
+        background: var(--muted);
+        filter: none;
+      }
+      .btn.lg {
+        padding: 0.8rem 1.25rem;
+        font-size: 1rem;
+        width: 100%;
+        border-radius: var(--radius);
+      }
+      #wallet {
+        max-width: 11rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: inline-block;
+      }
+      #wallet.connected {
+        font-family: var(--font-mono);
+        font-weight: 500;
+      }
+      .chainPill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 999px;
+        padding: 0.35rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .chainPill:hover {
+        background: var(--muted);
+      }
+      .chainDot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+        background: var(--muted-foreground);
+      }
+
+      /* ---------- hero ---------- */
+      .heroInner {
+        position: relative;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 4rem 1.25rem 4.5rem;
+        text-align: center;
+      }
+      .eyebrow {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--primary);
+        border: 1px solid oklch(0.73 0.14 190 / 0.35);
+        background: oklch(0.73 0.14 190 / 0.1);
+        padding: 0.3rem 0.8rem;
+        border-radius: 999px;
+        margin-bottom: 1.25rem;
+      }
+      h1 {
+        margin: 0 auto;
+        max-width: 18ch;
+        font-size: clamp(2.2rem, 6vw, 3.8rem);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h1 .accent {
+        color: var(--primary);
+      }
+      .example {
+        margin: 1.4rem auto 2.5rem;
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        color: var(--muted-foreground);
+        background: oklch(0.27 0.025 255 / 0.7);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.45rem 1rem;
+      }
+      .example .arrow {
+        color: var(--primary);
+      }
+      .example .to {
+        color: var(--foreground);
+        font-weight: 600;
+      }
+
+      /* ---------- cards ---------- */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) + 0.25rem);
+        padding: 1.75rem;
+        box-shadow: 0 20px 50px -25px oklch(0.1 0.03 255 / 0.8);
+      }
+      .regCard {
+        max-width: 30rem;
+        margin: 0 auto;
+        text-align: left;
+      }
+      .cardHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 1.1rem;
+      }
+      h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        letter-spacing: -0.01em;
+      }
+      .tipWrap {
+        position: relative;
+      }
+      .tipBtn {
+        width: 1.75rem;
+        height: 1.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted-foreground);
+        padding: 0;
+      }
+      .tipBtn:hover {
+        background: var(--muted);
+        color: var(--foreground);
+      }
+      .tipBtn svg {
+        width: 0.95rem;
+        height: 0.95rem;
+      }
+      .tip {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 0.5rem);
+        width: min(18rem, 78vw);
+        z-index: 5;
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.85rem;
+        color: var(--muted-foreground);
+        line-height: 1.5;
+        box-shadow: 0 12px 30px -10px #0009;
+      }
+      .tipWrap:hover .tip,
+      .tipWrap:focus-within .tip,
+      .tipWrap.open .tip {
+        display: block;
+      }
+      .tip strong {
+        color: var(--foreground);
+      }
+
+      .nameField {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        background: var(--background);
+        border: 1px solid var(--input);
+        border-radius: var(--radius);
+        padding: 0.35rem 0.9rem;
+        transition: border-color 0.15s;
+      }
+      .nameField:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px oklch(0.73 0.14 190 / 0.2);
+      }
+      .nameField.invalid {
+        border-color: var(--destructive);
+      }
+      .nameField input {
+        flex: 0 1 auto;
+        min-width: 0;
+        width: 100%;
+        background: transparent;
+        border: 0;
+        outline: 0;
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 1.5rem;
+        padding: 0.5rem 0;
+      }
+      .nameField input::placeholder {
+        color: var(--muted-foreground);
+        opacity: 0.6;
+      }
+      .nameField .suffix {
+        flex-shrink: 0;
+        font-family: var(--font-mono);
+        font-size: 1.5rem;
+        color: var(--primary);
+        text-align: left;
+        min-width: 3ch;
+      }
+      .fieldMeta {
+        min-height: 1.4rem;
+        margin: 0.6rem 0 0;
+        font-size: 0.85rem;
+        text-align: center;
+        color: var(--muted-foreground);
+      }
+      .fieldMeta.err {
+        color: var(--destructive);
+      }
+      .fieldMeta .hl {
+        color: var(--foreground);
+        font-family: var(--font-mono);
+      }
+      .connAddr {
+        text-align: center;
+        font-size: 0.82rem;
+        color: var(--muted-foreground);
+        margin: 0.5rem 0 1rem;
+      }
+      .connAddr .mono {
+        color: var(--foreground);
+      }
+      .status {
+        margin: 0.9rem 0 0;
+        font-size: 0.9rem;
+        text-align: center;
+        color: var(--muted-foreground);
+        word-break: break-word;
+      }
+      .status:empty {
+        display: none;
+      }
+      .status.err {
+        color: var(--destructive);
+      }
+      .status.ok {
+        color: var(--ok);
+      }
+      .status .mono {
+        color: var(--foreground);
+      }
+
+      /* ---------- sections ---------- */
+      .section {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 4rem 1.25rem;
+      }
+      .section + .section {
+        border-top: 1px solid var(--border);
+      }
+      .sectionHead {
+        text-align: center;
+        margin-bottom: 2.25rem;
+      }
+      .sectionHead h2 {
+        font-size: clamp(1.5rem, 3.5vw, 2rem);
+      }
+      .sectionHead p {
+        margin: 0.6rem auto 0;
+        max-width: 38rem;
+        color: var(--muted-foreground);
+      }
+      .lookupCard {
+        max-width: 36rem;
+        margin: 0 auto;
+      }
+      .row {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .row input {
+        flex: 1;
+        min-width: 0;
+        background: var(--background);
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) - 0.125rem);
+        padding: 0.65rem 0.85rem;
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        outline: 0;
+      }
+      .row input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px oklch(0.73 0.14 190 / 0.2);
+      }
+      .row input::placeholder {
+        color: var(--muted-foreground);
+        opacity: 0.7;
+      }
+      #lookupout {
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border-radius: calc(var(--radius) - 0.125rem);
+        background: var(--background);
+        border: 1px solid var(--border);
+        font-size: 0.92rem;
+        color: var(--muted-foreground);
+      }
+      #lookupout:empty {
+        display: none;
+      }
+      #lookupout.err {
+        color: var(--destructive);
+        border-color: oklch(0.67 0.18 25 / 0.5);
+      }
+      #lookupout .big {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 1.2rem;
+        color: var(--foreground);
+        margin-bottom: 0.25rem;
+      }
+      label.fieldLabel {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+        margin-bottom: 0.5rem;
+      }
+
+      .grid3 {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid3 .card {
+        padding: 1.5rem;
+      }
+      .step {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.6rem;
+        background: oklch(0.73 0.14 190 / 0.15);
+        color: var(--primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        margin-bottom: 0.9rem;
+      }
+      .grid3 h3 {
+        margin: 0 0 0.4rem;
+        font-size: 1.1rem;
+      }
+      .grid3 p {
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 0.95rem;
+      }
+      .grid3 code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        color: var(--foreground);
+        background: var(--muted);
+        padding: 0.05em 0.35em;
+        border-radius: 0.3rem;
+      }
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 2rem 1.25rem;
+        text-align: center;
+        color: var(--muted-foreground);
+        font-size: 0.85rem;
+      }
+
+      /* ---------- overlays ---------- */
+      .overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: oklch(0.12 0.02 255 / 0.7);
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+      }
+      .modal {
+        width: 100%;
+        max-width: 22rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) + 0.25rem);
+        padding: 1.5rem;
+        box-shadow: 0 25px 60px -20px #000c;
+      }
+      .modal h2 {
+        margin-bottom: 0.75rem;
+        font-size: 1.15rem;
+      }
+      .walletOption {
+        width: 100%;
+        margin-top: 0.5rem;
+        justify-content: flex-start;
+        text-align: left;
+      }
+      .walletOption img {
+        width: 1.4rem;
+        height: 1.4rem;
+        border-radius: 0.3rem;
+      }
+      .walletGroup {
+        margin-top: 0.9rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+      }
+      .walletGroup:first-child {
+        margin-top: 0.25rem;
+      }
+      .modal .close {
+        width: 100%;
+        margin-top: 0.9rem;
+      }
+      .modal .actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.1rem;
+      }
+      .modal .actions .btn {
+        flex: 1;
+      }
+      #walletmodaladdr {
+        word-break: break-all;
+        color: var(--muted-foreground);
+        font-size: 0.9rem;
+      }
+      .chainOption .chainCheck {
+        margin-left: auto;
+        opacity: 0;
+        font-weight: 700;
+      }
+      .chainOption.on .chainCheck {
+        opacity: 1;
+        color: var(--primary);
+      }
+
+      @media (max-width: 760px) {
+        .grid3 {
+          grid-template-columns: 1fr;
+        }
+        .heroInner {
+          padding-top: 2.75rem;
+        }
+        .card {
+          padding: 1.25rem;
+        }
+        #wallet {
+          max-width: 7.5rem;
+        }
+        .chainPill .chainName {
+          display: none;
+        }
+        .row {
+          flex-direction: column;
+        }
+        .nameField input,
+        .nameField .suffix {
+          font-size: 1.25rem;
+        }
+        .row input {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="topInner">
+        <a class="logo" href="#top" aria-label="XHASH home">
+          <span class="logoMark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="M9 3L7 21M17 3l-2 18M4 9h17M3 15h17" />
+            </svg>
+          </span>
+          XHASH
+        </a>
+        <div class="headerActions">
+          <button type="button" class="chainPill" id="chainpill" aria-haspopup="dialog" title="Select network">
+            <span class="chainDot" id="chaindot" aria-hidden="true"></span>
+            <span class="chainName" id="chainlabel">Ethereum</span>
+          </button>
+          <button type="button" class="btn" id="wallet">Connect wallet</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="heroWrap" aria-labelledby="heroTitle">
+        <div class="bgLayer registry-grid" aria-hidden="true"></div>
+        <div class="bgLayer hero-glow" aria-hidden="true"></div>
+        <div class="heroInner">
+          <span class="eyebrow">Wallet names, made simple</span>
+          <h1 id="heroTitle">Your <span class="accent">0x</span> address, made human.</h1>
+          <div>
+            <div class="example" aria-label="Example: 0x71B4...19A2C becomes alice#34">
+              <span>0x71B4...19A2C</span>
+              <span class="arrow" aria-hidden="true">→</span>
+              <span class="to">alice#34</span>
+            </div>
+          </div>
+
+          <div class="card regCard" id="register">
+            <div class="cardHead">
+              <h2>Choose a name</h2>
+              <div class="tipWrap" id="tipwrap">
+                <button
+                  type="button"
+                  class="tipBtn"
+                  id="tipbtn"
+                  aria-label="About sequential numbers"
+                  aria-describedby="tip"
+                  aria-expanded="false"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5M12 7.5h.01" />
+                  </svg>
+                </button>
+                <div class="tip" id="tip" role="tooltip">
+                  <strong>Numbers are sequential.</strong> You pick the name; the contract assigns the
+                  next free number for it. The first <span class="mono">alice</span> is
+                  <span class="mono">alice#1</span>, the next is <span class="mono">alice#2</span>, and so
+                  on. Your number can't be chosen, changed, or reused.
+                </div>
+              </div>
+            </div>
+
+            <label class="sr-only" for="namein">Name</label>
+            <div class="nameField" id="namefield">
+              <input
+                id="namein"
+                type="text"
+                inputmode="text"
+                placeholder="alice"
+                autocomplete="off"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                aria-describedby="namemeta connaddr"
+                maxlength="20"
+              />
+              <span class="suffix" id="namesuffix" aria-hidden="true">#…</span>
+            </div>
+            <p class="fieldMeta" id="namemeta" aria-live="polite">
+              1–20 characters: a–z, 0–9, hyphens.
+            </p>
+            <p class="connAddr" id="connaddr">Wallet not connected</p>
+
+            <button type="button" class="btn lg" id="regbtn">Connect wallet</button>
+            <p class="status" id="status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="lookup" aria-labelledby="lookupTitle">
+        <div class="sectionHead">
+          <h2 id="lookupTitle">Lookup</h2>
+          <p>Resolve a <span class="mono">name#number</span> to its address, or an address to its name.</p>
+        </div>
+        <div class="card lookupCard">
+          <label class="fieldLabel" for="lookupin">name#number or 0x address</label>
+          <div class="row">
+            <input
+              id="lookupin"
+              type="text"
+              placeholder="alice#34 or 0x…"
+              autocomplete="off"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button type="button" class="btn" id="lookupbtn">Resolve</button>
+          </div>
+          <div id="lookupout" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="section" id="how" aria-labelledby="howTitle">
+        <div class="sectionHead">
+          <h2 id="howTitle">How it works</h2>
+          <p>Three steps from a hex string to something you can actually say out loud.</p>
+        </div>
+        <div class="grid3">
+          <div class="card">
+            <div class="step" aria-hidden="true">1</div>
+            <h3>Pick a name</h3>
+            <p>
+              Choose 1–20 characters using lowercase <code>a-z</code>, <code>0-9</code> and hyphens. No
+              leading, trailing, or doubled hyphens.
+            </p>
+          </div>
+          <div class="card">
+            <div class="step" aria-hidden="true">2</div>
+            <h3>Receive the next number</h3>
+            <p>
+              The contract assigns the next sequential number for your name — <code>alice#1</code>, then
+              <code>alice#2</code>, and so on.
+            </p>
+          </div>
+          <div class="card">
+            <div class="step" aria-hidden="true">3</div>
+            <h3>Use it permanently</h3>
+            <p>
+              Your <code>name#number</code> is bound to your address for good. Share it anywhere instead of
+              a long <code>0x…</code> string.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="principles" aria-labelledby="principlesTitle">
+        <div class="sectionHead">
+          <h2 id="principlesTitle">Principles</h2>
+        </div>
+        <div class="grid3">
+          <div class="card">
+            <h3>Permanent</h3>
+            <p>Once assigned, a name#number is never released, transferred, or reassigned.</p>
+          </div>
+          <div class="card">
+            <h3>Immutable</h3>
+            <p>No admin keys can alter registrations. The record on-chain is the source of truth.</p>
+          </div>
+          <div class="card">
+            <h3>Permissionless</h3>
+            <p>
+              Anyone can register for themselves, for a contract they own, or via signed authorization
+              on-chain. This page focuses on self-registration.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>XHASH — permanent name#number identifiers for Ethereum addresses.</footer>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlaytitle">
+      <div class="modal">
+        <h2 id="overlaytitle">Connect wallet</h2>
+        <div id="wallets"></div>
+        <button type="button" class="btn outline close" id="wclose">Cancel</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="walletoverlay" role="dialog" aria-modal="true" aria-labelledby="walletmodaltitle">
+      <div class="modal" id="walletmodal">
+        <h2 id="walletmodaltitle">Wallet</h2>
+        <div class="mono" id="walletmodaladdr"></div>
+        <div class="actions">
+          <button type="button" class="btn outline" id="walletmodalclose">Cancel</button>
+          <button type="button" class="btn" id="walletdisconnect">Disconnect</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="chainoverlay" role="dialog" aria-modal="true" aria-labelledby="chainmodaltitle">
+      <div class="modal" id="chainmodal">
+        <h2 id="chainmodaltitle">Network</h2>
+        <div id="chainoptions"></div>
+        <button type="button" class="btn outline close" id="chainclose">Close</button>
+      </div>
+    </div>
+
+    <script>
+      /* ======================== CONFIG ======================== */
+      const APP_CHAINS = [1, 11155111];
+      const DEFAULT_CHAIN_ID = 1;
+      const CHAIN_KEY = "xhash:chainId";
+      const CHAIN_META = {
+        1: {
+          chainName: "Ethereum",
+          color: "#627EEA",
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          blockExplorerUrls: ["https://etherscan.io"],
+        },
+        11155111: {
+          chainName: "Sepolia",
+          color: "#CFB53B",
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          blockExplorerUrls: ["https://sepolia.etherscan.io"],
+        },
+      };
+      const RPCS = {
+        1: ["https://ethereum-rpc.publicnode.com", "https://evm.stupidtech.net/v1/1"],
+        11155111: [
+          "https://ethereum-sepolia-rpc.publicnode.com",
+          "https://evm.stupidtech.net/v1/11155111",
+        ],
+      };
+      /** Reown / WalletConnect Cloud project id (public client id). */
+      const WC_PROJECT_ID = "404c77f6722771cec7a07c3d04813ac0";
+      const WC_PROVIDER_URL = "https://esm.sh/@walletconnect/ethereum-provider@2.21.1";
+      const WC_ICON_URL =
+        "https://raw.githubusercontent.com/WalletConnect/walletconnect-assets/master/Icon/Blue%20(Default)/Icon.svg";
+      const wcExplorerIcon = (imageId) =>
+        "https://explorer-api.walletconnect.com/v3/logo/sm/" +
+        imageId +
+        "?projectId=" +
+        WC_PROJECT_ID;
+      const WALLET_DEEP_LINK_ICONS = {
+        MetaMask: wcExplorerIcon("eebe4a7f-7166-402f-92e0-1f64ca2aa800"),
+        "Coinbase Wallet": wcExplorerIcon("04c88bf0-f115-4686-8c29-90a3d018a400"),
+        "Trust Wallet": wcExplorerIcon("7677b54f-3486-46e2-4e37-bf8747814f00"),
+        Rainbow: wcExplorerIcon("7a33d7f1-3d12-4b5c-f3ee-5cd83cb1b500"),
+      };
+
+      /* XHASH contract — fill in after deployment. */
+      const XHASH_ADDRESS = {
+        1: "", // ethMain — empty until deployed
+        11155111: "", // sepolia
+      };
+      const XHASH_ABI = [
+        "function REGISTRATION_FEE() view returns (uint256)",
+        "function register(string name) payable returns (uint64)",
+        "function isRegistered(address) view returns (bool)",
+        "function isValidName(string) pure returns (bool)",
+        "function nextNumberOf(string) view returns (uint64)",
+        "function xhashOf(address) view returns (string)",
+        "function resolve(string) view returns (address)",
+        "function recordOf(address) view returns (string name, uint64 number)",
+        "function nameOf(address) view returns (string)",
+        "function numberOf(address) view returns (uint64)",
+      ];
+      const MIN_NAME_LENGTH = 1;
+      const MAX_NAME_LENGTH = 20;
+      const MAX_NUMBER = 999999;
+
+      /* ======================== HELPERS ======================== */
+      const $ = (id) => document.getElementById(id);
+      const short = (x) => (x ? x.slice(0, 7) + "…" + x.slice(-5) : "—");
+      const isZeroAddress = (a) => !a || /^0x0{40}$/i.test(String(a));
+      /** Prefer nested wallet/RPC text over ethers' generic "could not coalesce" wrapper. */
+      const msg = (e) => {
+        const outer = String(e?.shortMessage || e?.reason || e?.message || e || "");
+        if (outer.toLowerCase().includes("could not coalesce")) {
+          const nested =
+            e?.info?.error?.message ||
+            e?.error?.message ||
+            e?.data?.originalError?.message ||
+            e?.cause?.message ||
+            "";
+          if (nested) return String(nested);
+        }
+        return outer;
+      };
+      function isUserRejected(e) {
+        if (e == null) return false;
+        const codes = [
+          e?.code,
+          e?.error?.code,
+          e?.info?.error?.code,
+          e?.data?.originalError?.code,
+          e?.cause?.code,
+        ];
+        if (codes.some((c) => c === 4001 || c === "ACTION_REJECTED")) return true;
+        const m = [
+          e?.shortMessage,
+          e?.reason,
+          e?.message,
+          e?.error?.message,
+          e?.info?.error?.message,
+          e?.data?.message,
+          e?.data?.originalError?.message,
+          e?.cause?.message,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return (
+          m.includes("user rejected") ||
+          m.includes("user denied") ||
+          m.includes("rejected the request") ||
+          m.includes("rejected the transaction") ||
+          m.includes("rejected by user") ||
+          m.includes("request rejected") ||
+          m.includes("cancelled by user") ||
+          m.includes("canceled by user") ||
+          m.includes("operation cancelled") ||
+          m.includes("operation canceled")
+        );
+      }
+      /** Strip noisy ethers wrapper text from revert reasons, e.g. 'execution reverted: "XHASH: x"'. */
+      function revertText(e) {
+        const m = msg(e);
+        const q = m.match(/"(XHASH:[^"]+)"/);
+        if (q) return q[1];
+        const r = m.match(/(XHASH:[^"(]+)/);
+        return r ? r[1].trim() : m;
+      }
+
+      /* ======================== ACTIVE CHAIN ======================== */
+      function readStoredChainId() {
+        try {
+          const n = Number(localStorage.getItem(CHAIN_KEY));
+          if (APP_CHAINS.includes(n)) return n;
+        } catch {}
+        return DEFAULT_CHAIN_ID;
+      }
+      let activeChainId = readStoredChainId();
+      const chainLabel = (id) => CHAIN_META[Number(id)]?.chainName || "Chain " + id;
+      const chainColor = (id) => CHAIN_META[Number(id)]?.color || "#888888";
+      const xhashAddressFor = (id) => String(XHASH_ADDRESS[Number(id)] || "").trim();
+      function explorerTx(id, hash) {
+        const base = CHAIN_META[Number(id)]?.blockExplorerUrls?.[0];
+        return base ? base + "/tx/" + hash : "";
+      }
+      function syncChainPill() {
+        $("chainlabel").textContent = chainLabel(activeChainId);
+        $("chaindot").style.background = chainColor(activeChainId);
+        $("chainpill").setAttribute("aria-label", "Network: " + chainLabel(activeChainId));
+      }
+      function setActiveChainId(id, { persist = true } = {}) {
+        id = Number(id);
+        if (!APP_CHAINS.includes(id)) id = DEFAULT_CHAIN_ID;
+        const changed = id !== activeChainId;
+        activeChainId = id;
+        if (persist) {
+          try {
+            localStorage.setItem(CHAIN_KEY, String(id));
+          } catch {}
+        }
+        syncChainPill();
+        if (changed) onChainContextChanged();
+      }
+
+      /* ======================== RPC / READ PROVIDERS ======================== */
+      function rpcUrlsFor(chainId) {
+        return RPCS[Number(chainId)] || [];
+      }
+      function firstRpc(chainId) {
+        const urls = rpcUrlsFor(chainId);
+        if (!urls.length) throw Error("No public RPC for chain " + chainId);
+        return urls[0];
+      }
+      const readProviders = Object.create(null);
+      function makeReadProvider(chainId) {
+        const id = Number(chainId);
+        const urls = rpcUrlsFor(id);
+        if (!urls.length) throw Error("No public RPC for chain " + id);
+        if (urls.length === 1) return new ethers.JsonRpcProvider(urls[0], id);
+        const configs = urls.map((url, i) => ({
+          provider: new ethers.JsonRpcProvider(url, id),
+          priority: i + 1,
+          stallTimeout: 2500,
+          weight: 1,
+        }));
+        return new ethers.FallbackProvider(configs, id, { quorum: 1 });
+      }
+      function readProviderFor(chainId) {
+        const id = Number(chainId);
+        if (!readProviders[id]) readProviders[id] = makeReadProvider(id);
+        return readProviders[id];
+      }
+      /** Read-only XHASH contract for a chain, or null when not deployed there. */
+      function xhashRead(chainId) {
+        const addr = xhashAddressFor(chainId);
+        if (!addr || !ethers.isAddress(addr)) return null;
+        return new ethers.Contract(addr, XHASH_ABI, readProviderFor(chainId));
+      }
+
+      /* ======================== NAME VALIDATION (mirrors XHASH.sol) ======================== */
+      /** Returns an error string, or "" if the name is valid. */
+      function nameError(name) {
+        if (name.length < MIN_NAME_LENGTH) return "Enter a name.";
+        if (name.length > MAX_NAME_LENGTH) return "Name must be at most " + MAX_NAME_LENGTH + " characters.";
+        if (!/^[a-z0-9-]+$/.test(name)) return "Only lowercase a–z, 0–9 and hyphens are allowed.";
+        if (name.startsWith("-") || name.endsWith("-")) return "Name can't start or end with a hyphen.";
+        if (name.includes("--")) return "Name can't contain consecutive hyphens.";
+        return "";
+      }
+
+      /* ======================== WALLET ======================== */
+      let raw = null,
+        bp = null,
+        signer = null,
+        account = null;
+      const announced = [];
+      let walletListenTarget = null;
+      let wcProvider = null;
+      let wcInitPromise = null;
+      let switchingChain = false;
+      const WALLET_DISCONNECTED_KEY = "xhash:walletDisconnected";
+
+      function userDisconnected() {
+        try {
+          return sessionStorage.getItem(WALLET_DISCONNECTED_KEY) === "1";
+        } catch {
+          return false;
+        }
+      }
+      function setUserDisconnected(on) {
+        try {
+          if (on) sessionStorage.setItem(WALLET_DISCONNECTED_KEY, "1");
+          else sessionStorage.removeItem(WALLET_DISCONNECTED_KEY);
+        } catch {}
+      }
+      function isMobileUa() {
+        return /Android|iPhone|iPad/i.test(navigator.userAgent);
+      }
+      function hasWcSessionHint() {
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith("wc@2") || k.includes("walletconnect") || k.startsWith("@w3m")))
+              return true;
+          }
+        } catch {}
+        return false;
+      }
+      function isWcCancel(e) {
+        if (isUserRejected(e)) return true;
+        const m = String(e?.message || e?.shortMessage || e || "").toLowerCase();
+        return m.includes("connection request reset") || m.includes("user closed");
+      }
+
+      window.addEventListener("eip6963:announceProvider", (e) => {
+        if (!announced.some((x) => x.info.uuid === e.detail.info.uuid)) announced.push(e.detail);
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+      async function getWcProvider() {
+        if (wcProvider) return wcProvider;
+        if (wcInitPromise) return wcInitPromise;
+        wcInitPromise = (async () => {
+          const mod = await import(WC_PROVIDER_URL);
+          const EthereumProvider = mod.EthereumProvider || mod.default;
+          const rpcMap = {};
+          for (const id of APP_CHAINS) {
+            try {
+              const u = firstRpc(id);
+              if (u) rpcMap[id] = u;
+            } catch {}
+          }
+          wcProvider = await EthereumProvider.init({
+            projectId: WC_PROJECT_ID,
+            optionalChains: APP_CHAINS,
+            showQrModal: true,
+            rpcMap,
+            metadata: {
+              name: "XHASH",
+              description: "Permanent name#number identifiers for Ethereum addresses",
+              url: location.origin,
+              icons: [
+                "data:image/svg+xml," +
+                  encodeURIComponent(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#36c9d1"/><path d="M12 8l-2 16M22 8l-2 16M7 13h19M6 19h19" stroke="#071a2a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
+                  ),
+              ],
+            },
+          });
+          return wcProvider;
+        })();
+        try {
+          return await wcInitPromise;
+        } finally {
+          wcInitPromise = null;
+        }
+      }
+
+      function setWalletLabel(addr) {
+        const btn = $("wallet");
+        if (!addr) {
+          btn.textContent = "Connect wallet";
+          btn.classList.remove("connected");
+          btn.title = "";
+        } else {
+          btn.textContent = short(addr);
+          btn.classList.add("connected");
+          btn.title = addr;
+        }
+        const ca = $("connaddr");
+        ca.textContent = "";
+        if (addr) {
+          ca.append(document.createTextNode("Connected as "));
+          const s = document.createElement("span");
+          s.className = "mono";
+          s.textContent = short(addr);
+          s.title = addr;
+          ca.append(s);
+        } else {
+          ca.textContent = "Wallet not connected";
+        }
+      }
+
+      function bindWalletListeners(p) {
+        if (!p || typeof p.on !== "function" || walletListenTarget === p) return;
+        walletListenTarget = p;
+        p.on("accountsChanged", async (a) => {
+          if (raw !== p) return;
+          if (!a.length) {
+            await disconnectWallet({ fromWallet: true });
+            return;
+          }
+          if (userDisconnected()) return;
+          try {
+            bp = new ethers.BrowserProvider(p);
+            signer = await bp.getSigner();
+            account = await signer.getAddress();
+            setWalletLabel(account);
+            updateRegEnabled();
+            refreshAccountInfo();
+          } catch {}
+        });
+        p.on("chainChanged", async () => {
+          if (raw !== p) return;
+          try {
+            bp = new ethers.BrowserProvider(p);
+            signer = await bp.getSigner();
+            const n = Number((await bp.getNetwork()).chainId);
+            if (APP_CHAINS.includes(n) && !switchingChain) setActiveChainId(n);
+          } catch {}
+        });
+        p.on("disconnect", async () => {
+          if (raw !== p) return;
+          await disconnectWallet({ fromWallet: true });
+        });
+      }
+
+      async function disconnectWallet({ fromWallet = false } = {}) {
+        hideWalletModal();
+        if (!fromWallet) setUserDisconnected(true);
+        const prev = raw;
+        try {
+          if (!fromWallet && prev) {
+            if (typeof prev.disconnect === "function") await prev.disconnect();
+            else if (typeof prev.request === "function") {
+              await prev.request({
+                method: "wallet_revokePermissions",
+                params: [{ eth_accounts: {} }],
+              });
+            }
+          }
+        } catch {}
+        account = null;
+        signer = null;
+        bp = null;
+        raw = null;
+        walletListenTarget = null;
+        setWalletLabel(null);
+        if (!regInFlight) setStatus("");
+        updateRegEnabled();
+      }
+
+      async function need() {
+        if (!signer) {
+          startConnect();
+          throw Error("Connect a wallet first.");
+        }
+      }
+
+      function walletAddChainParams(id) {
+        const meta = CHAIN_META[id] || {};
+        const rpcUrls = rpcUrlsFor(id);
+        if (!rpcUrls.length) throw Error("No public RPC for chain " + id);
+        return {
+          chainId: "0x" + Number(id).toString(16),
+          chainName: meta.chainName || "Chain " + id,
+          rpcUrls,
+          nativeCurrency: meta.nativeCurrency || { name: "Ether", symbol: "ETH", decimals: 18 },
+          blockExplorerUrls: meta.blockExplorerUrls || [],
+        };
+      }
+
+      /** Switch (or add) the wallet's chain, then refresh provider/signer. */
+      async function chain(id) {
+        await need();
+        id = Number(id);
+        const n = Number((await bp.getNetwork()).chainId);
+        if (n === id) return;
+        const h = "0x" + id.toString(16);
+        try {
+          await raw.request({ method: "wallet_switchEthereumChain", params: [{ chainId: h }] });
+        } catch (e) {
+          const code = e?.code ?? e?.error?.code;
+          if (code === 4902) {
+            await raw.request({
+              method: "wallet_addEthereumChain",
+              params: [walletAddChainParams(id)],
+            });
+          } else throw e;
+        }
+        bp = new ethers.BrowserProvider(raw);
+        signer = await bp.getSigner();
+      }
+
+      async function connect(p, { interactive = true } = {}) {
+        try {
+          raw = p;
+          bp = new ethers.BrowserProvider(p);
+          if (interactive) {
+            await bp.send("eth_requestAccounts", []);
+            setUserDisconnected(false);
+          } else {
+            const accounts = await bp.send("eth_accounts", []);
+            if (!accounts || !accounts.length) {
+              raw = null;
+              bp = null;
+              return false;
+            }
+          }
+          signer = await bp.getSigner();
+          account = await signer.getAddress();
+          setWalletLabel(account);
+          bindWalletListeners(p);
+          try {
+            const n = Number((await bp.getNetwork()).chainId);
+            if (APP_CHAINS.includes(n)) setActiveChainId(n);
+          } catch {}
+          updateRegEnabled();
+          refreshAccountInfo();
+          return true;
+        } catch (e) {
+          raw = null;
+          bp = null;
+          account = null;
+          signer = null;
+          setWalletLabel(null);
+          updateRegEnabled();
+          if (interactive && !isUserRejected(e)) setStatus(msg(e), "err");
+          return false;
+        }
+      }
+
+      async function connectWalletConnect() {
+        hide();
+        try {
+          const p = await getWcProvider();
+          if (!p.session) await p.connect();
+          return await connect(p, { interactive: true });
+        } catch (e) {
+          if (isWcCancel(e)) return false;
+          setStatus(msg(e), "err");
+          return false;
+        }
+      }
+
+      async function trySilentReconnect() {
+        if (userDisconnected()) return;
+        const p = announced[0]?.provider || window.ethereum;
+        if (p) {
+          const ok = await connect(p, { interactive: false });
+          if (ok) return;
+        }
+        if (!hasWcSessionHint()) return;
+        try {
+          const wc = await getWcProvider();
+          if (wc.session) await connect(wc, { interactive: false });
+        } catch {}
+      }
+      setTimeout(() => {
+        trySilentReconnect();
+      }, 50);
+
+      /* ---------- overlays ---------- */
+      function showWalletModal() {
+        $("walletmodaladdr").textContent = account || "";
+        $("walletoverlay").style.display = "flex";
+        $("walletdisconnect").focus();
+      }
+      function hideWalletModal() {
+        $("walletoverlay").style.display = "none";
+      }
+      function hide() {
+        $("overlay").style.display = "none";
+      }
+      function startConnect() {
+        hideWalletModal();
+        showWallets();
+      }
+      $("wallet").onclick = () => {
+        if (account) showWalletModal();
+        else startConnect();
+      };
+      $("walletdisconnect").onclick = () => disconnectWallet();
+      $("walletmodalclose").onclick = () => hideWalletModal();
+      $("wclose").onclick = hide;
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        hide();
+        hideWalletModal();
+        hideChainModal();
+        $("tipwrap").classList.remove("open");
+      });
+      ["overlay", "walletoverlay", "chainoverlay"].forEach((id) => {
+        $(id).addEventListener("click", (e) => {
+          if (e.target === $(id)) {
+            hide();
+            hideWalletModal();
+            hideChainModal();
+          }
+        });
+      });
+
+      function addWalletGroup(w, label) {
+        const d = document.createElement("div");
+        d.className = "walletGroup";
+        d.textContent = label;
+        w.append(d);
+      }
+      function addWalletOption(w, label, onClick, iconSrc) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn outline walletOption";
+        if (iconSrc) {
+          const i = new Image();
+          i.src = iconSrc;
+          i.alt = "";
+          b.append(i);
+        }
+        b.append(document.createTextNode(label));
+        b.onclick = onClick;
+        w.append(b);
+      }
+      function showWallets() {
+        const w = $("wallets");
+        w.innerHTML = "";
+        if (announced.length) {
+          addWalletGroup(w, "Installed");
+          announced.forEach((p) => {
+            addWalletOption(
+              w,
+              p.info.name,
+              () => {
+                hide();
+                connect(p.provider, { interactive: true });
+              },
+              p.info.icon,
+            );
+          });
+        } else if (window.ethereum) {
+          addWalletGroup(w, "Installed");
+          addWalletOption(w, "Browser wallet", () => {
+            hide();
+            connect(window.ethereum, { interactive: true });
+          });
+        }
+        if (isMobileUa()) {
+          addWalletGroup(w, "Open in wallet browser");
+          [
+            ["MetaMask", "https://metamask.app.link/dapp/" + location.host + location.pathname],
+            [
+              "Coinbase Wallet",
+              "https://go.cb-w.com/dapp?cb_url=" + encodeURIComponent(location.href),
+            ],
+            [
+              "Trust Wallet",
+              "https://link.trustwallet.com/open_url?coin_id=60&url=" +
+                encodeURIComponent(location.href),
+            ],
+            ["Rainbow", "https://rnbwapp.com/dapp?url=" + encodeURIComponent(location.href)],
+          ].forEach((x) => {
+            addWalletOption(
+              w,
+              x[0],
+              () => {
+                location.href = x[1];
+              },
+              WALLET_DEEP_LINK_ICONS[x[0]],
+            );
+          });
+        }
+        addWalletGroup(w, "Other");
+        addWalletOption(
+          w,
+          "WalletConnect",
+          () => {
+            connectWalletConnect();
+          },
+          WC_ICON_URL,
+        );
+        $("overlay").style.display = "flex";
+        const first = w.querySelector("button");
+        if (first) first.focus();
+      }
+
+      /* ---------- chain picker ---------- */
+      function hideChainModal() {
+        $("chainoverlay").style.display = "none";
+      }
+      function paintChainOptions() {
+        const box = $("chainoptions");
+        box.innerHTML = "";
+        APP_CHAINS.forEach((id) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn outline walletOption chainOption" + (id === activeChainId ? " on" : "");
+          const dot = document.createElement("span");
+          dot.className = "chainDot";
+          dot.style.background = chainColor(id);
+          dot.setAttribute("aria-hidden", "true");
+          const label = document.createElement("span");
+          label.textContent = chainLabel(id);
+          const check = document.createElement("span");
+          check.className = "chainCheck";
+          check.textContent = "✓";
+          check.setAttribute("aria-hidden", "true");
+          b.append(dot, label, check);
+          b.onclick = () => selectChain(id);
+          box.append(b);
+        });
+      }
+      async function selectChain(id) {
+        hideChainModal();
+        if (id === activeChainId && !signer) return;
+        setActiveChainId(id);
+        if (!signer) return;
+        switchingChain = true;
+        try {
+          await chain(id);
+        } catch (e) {
+          if (!isUserRejected(e)) setStatus(msg(e), "err");
+          try {
+            const n = Number((await bp.getNetwork()).chainId);
+            if (APP_CHAINS.includes(n)) setActiveChainId(n);
+          } catch {}
+        } finally {
+          switchingChain = false;
+        }
+      }
+      $("chainpill").onclick = () => {
+        paintChainOptions();
+        $("chainoverlay").style.display = "flex";
+      };
+      $("chainclose").onclick = () => hideChainModal();
+
+      /* ======================== REGISTER UI ======================== */
+      let regInFlight = false;
+      let previewSeq = 0;
+      let previewTimer = null;
+      let validName = ""; // name that passed validation (client + on-chain when available)
+
+      function setStatus(text, kind, link) {
+        const el = $("status");
+        el.textContent = "";
+        el.className = "status" + (kind ? " " + kind : "");
+        if (text) el.append(document.createTextNode(text));
+        if (link) {
+          el.append(document.createTextNode(" "));
+          const a = document.createElement("a");
+          a.href = link.href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = link.text;
+          el.append(a);
+        }
+      }
+      /** Status with a highlighted monospace xhash. */
+      function setStatusXhash(before, xhash, after, kind, link) {
+        const el = $("status");
+        el.className = "status" + (kind ? " " + kind : "");
+        el.textContent = "";
+        el.append(document.createTextNode(before));
+        const m = document.createElement("span");
+        m.className = "mono";
+        m.textContent = xhash;
+        el.append(m);
+        if (after) el.append(document.createTextNode(after));
+        if (link) {
+          el.append(document.createTextNode(" "));
+          const a = document.createElement("a");
+          a.href = link.href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = link.text;
+          el.append(a);
+        }
+      }
+      function setMeta(text, kind, html) {
+        const el = $("namemeta");
+        el.className = "fieldMeta" + (kind ? " " + kind : "");
+        el.textContent = "";
+        if (html) {
+          el.append(document.createTextNode(html[0]));
+          const s = document.createElement("span");
+          s.className = "hl";
+          s.textContent = html[1];
+          el.append(s);
+        } else {
+          el.textContent = text || "";
+        }
+      }
+      const DEFAULT_META = "1–20 characters: a–z, 0–9, hyphens.";
+
+      function updateRegEnabled() {
+        const btn = $("regbtn");
+        if (regInFlight) return;
+        btn.disabled = false;
+        btn.textContent = account ? "Register" : "Connect wallet";
+      }
+
+      function syncNamePreview() {
+        clearTimeout(previewTimer);
+        const seq = ++previewSeq;
+        const name = $("namein").value;
+        const field = $("namefield");
+        const suffix = $("namesuffix");
+        validName = "";
+        field.classList.remove("invalid");
+        suffix.textContent = "#…";
+        if (!name) {
+          setMeta(DEFAULT_META);
+          return;
+        }
+        const err = nameError(name);
+        if (err) {
+          field.classList.add("invalid");
+          setMeta(err, "err");
+          return;
+        }
+        const c = xhashRead(activeChainId);
+        if (!c) {
+          validName = name;
+          setMeta("Looks good. XHASH isn't deployed on " + chainLabel(activeChainId) + " yet.");
+          return;
+        }
+        setMeta("Checking…");
+        previewTimer = setTimeout(async () => {
+          try {
+            const ok = await c.isValidName(name);
+            if (seq !== previewSeq) return;
+            if (!ok) {
+              field.classList.add("invalid");
+              setMeta("This name is not valid.", "err");
+              return;
+            }
+            validName = name;
+            const n = await c.nextNumberOf(name);
+            if (seq !== previewSeq) return;
+            if (n > BigInt(MAX_NUMBER)) {
+              field.classList.add("invalid");
+              setMeta("This name's number space is exhausted.", "err");
+              validName = "";
+              return;
+            }
+            suffix.textContent = "#" + n.toString();
+            setMeta("", "", ["Will be ", name + "#" + n.toString()]);
+          } catch {
+            if (seq !== previewSeq) return;
+            validName = name; // client-side validated; RPC preview unavailable
+            setMeta("Looks good. Couldn't load the next number.");
+          }
+        }, 350);
+      }
+      $("namein").addEventListener("input", () => {
+        const el = $("namein");
+        const lower = el.value.toLowerCase();
+        if (el.value !== lower) el.value = lower;
+        if (!regInFlight && $("status").classList.contains("err")) setStatus("");
+        syncNamePreview();
+      });
+      $("namein").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("regbtn").click();
+      });
+
+      /** After connect / chain change: surface an existing registration. */
+      let acctSeq = 0;
+      async function refreshAccountInfo() {
+        const seq = ++acctSeq;
+        if (!account || regInFlight) return;
+        const c = xhashRead(activeChainId);
+        if (!c) return;
+        try {
+          const reg = await c.isRegistered(account);
+          if (seq !== acctSeq || regInFlight) return;
+          if (reg) {
+            const x = await c.xhashOf(account);
+            if (seq !== acctSeq || regInFlight) return;
+            setStatusXhash("This wallet is already registered as ", x, ".", "ok");
+          } else if ($("status").classList.contains("ok") && /already registered as/.test($("status").textContent)) {
+            setStatus("");
+          }
+        } catch {}
+      }
+      function onChainContextChanged() {
+        syncNamePreview();
+        if (!regInFlight) setStatus("");
+        refreshAccountInfo();
+      }
+
+      $("regbtn").onclick = async () => {
+        if (regInFlight) return;
+        setStatus("");
+        if (!account) {
+          startConnect();
+          return;
+        }
+        const name = $("namein").value.trim();
+        const err = nameError(name);
+        if (err) {
+          setStatus(err, "err");
+          $("namefield").classList.add("invalid");
+          $("namein").focus();
+          return;
+        }
+        const chainId = activeChainId;
+        const addr = xhashAddressFor(chainId);
+        if (!addr || !ethers.isAddress(addr)) {
+          setStatus("XHASH not deployed on this network yet (" + chainLabel(chainId) + ").", "err");
+          return;
+        }
+
+        const btn = $("regbtn");
+        regInFlight = true;
+        btn.disabled = true;
+        btn.textContent = "Confirm…";
+        try {
+          await need();
+          switchingChain = true;
+          try {
+            await chain(chainId);
+          } finally {
+            switchingChain = false;
+          }
+          const reader = xhashRead(chainId);
+
+          // On-chain name validity (pure; cheap).
+          if (!(await reader.isValidName(name))) {
+            setStatus("This name is not valid.", "err");
+            return;
+          }
+          // Already registered?
+          if (await reader.isRegistered(account)) {
+            const x = await reader.xhashOf(account);
+            setStatusXhash("This wallet is already registered as ", x, ".", "ok");
+            return;
+          }
+          const fee = await reader.REGISTRATION_FEE();
+          const writer = new ethers.Contract(addr, XHASH_ABI, signer);
+          const tx = await writer.register(name, { value: fee });
+          btn.textContent = "Confirming…";
+          const href = explorerTx(chainId, tx.hash);
+          setStatus("Submitted " + short(tx.hash), "", href ? { href, text: "View" } : null);
+          await tx.wait();
+          // Read via the wallet's provider so we see the just-mined state.
+          const confirmed = new ethers.Contract(addr, XHASH_ABI, bp);
+          let x = "";
+          try {
+            x = await confirmed.xhashOf(account);
+          } catch {
+            x = await reader.xhashOf(account);
+          }
+          setStatusXhash("Registered ", x, " 🎉", "ok", href ? { href, text: "View tx" } : null);
+          $("namein").value = "";
+          syncNamePreview();
+        } catch (e) {
+          if (isUserRejected(e)) setStatus("");
+          else setStatus(revertText(e), "err");
+        } finally {
+          regInFlight = false;
+          updateRegEnabled();
+        }
+      };
+
+      /* tooltip: tap-to-toggle for touch devices */
+      $("tipbtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const w = $("tipwrap");
+        const open = w.classList.toggle("open");
+        $("tipbtn").setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", (e) => {
+        if (!$("tipwrap").contains(e.target)) {
+          $("tipwrap").classList.remove("open");
+          $("tipbtn").setAttribute("aria-expanded", "false");
+        }
+      });
+
+      /* ======================== LOOKUP ======================== */
+      let lookupInFlight = false;
+      function setLookup(kind, build) {
+        const el = $("lookupout");
+        el.className = kind || "";
+        el.textContent = "";
+        if (build) build(el);
+      }
+      function lookupLine(el, big, rest) {
+        const b = document.createElement("span");
+        b.className = "big";
+        b.textContent = big;
+        el.append(b);
+        el.append(document.createTextNode(rest.label));
+        const m = document.createElement("span");
+        m.className = "mono";
+        m.textContent = rest.value;
+        el.append(m);
+      }
+      async function doLookup() {
+        if (lookupInFlight) return;
+        const input = $("lookupin").value.trim();
+        if (!input) {
+          setLookup("");
+          return;
+        }
+        const chainId = activeChainId;
+        const c = xhashRead(chainId);
+        if (!c) {
+          setLookup("err", (el) => {
+            el.textContent = "XHASH not deployed on " + chainLabel(chainId) + " yet.";
+          });
+          return;
+        }
+        const btn = $("lookupbtn");
+        lookupInFlight = true;
+        btn.disabled = true;
+        setLookup("", (el) => {
+          el.textContent = "Resolving…";
+        });
+        try {
+          if (ethers.isAddress(input)) {
+            const addr = ethers.getAddress(input);
+            const rec = await c.recordOf(addr);
+            const name = rec[0];
+            const number = rec[1];
+            if (!name || number === 0n) {
+              setLookup("err", (el) => {
+                el.textContent = "Not found: " + short(addr) + " has no XHASH on " + chainLabel(chainId) + ".";
+              });
+            } else {
+              setLookup("", (el) =>
+                lookupLine(el, name + "#" + number.toString(), { label: "Address: ", value: addr }),
+              );
+            }
+          } else if (input.includes("#")) {
+            const lower = input.toLowerCase();
+            const m = lower.match(/^([^#]+)#([0-9]+)$/);
+            const num = m ? Number(m[2]) : NaN;
+            if (
+              !m ||
+              nameError(m[1]) ||
+              (m[2].length > 1 && m[2].startsWith("0")) ||
+              !Number.isInteger(num) ||
+              num < 1 ||
+              num > MAX_NUMBER
+            ) {
+              setLookup("err", (el) => {
+                el.textContent = "Enter a valid name#number, e.g. alice#34.";
+              });
+            } else {
+              const canonical = m[1] + "#" + m[2];
+              const target = await c.resolve(canonical);
+              if (isZeroAddress(target)) {
+                setLookup("err", (el) => {
+                  el.textContent = "Not found: " + canonical + " isn't registered on " + chainLabel(chainId) + ".";
+                });
+              } else {
+                const addr = ethers.getAddress(target);
+                setLookup("", (el) => lookupLine(el, canonical, { label: "Address: ", value: addr }));
+              }
+            }
+          } else {
+            setLookup("err", (el) => {
+              el.textContent = "Enter a name#number (alice#34) or a 0x address.";
+            });
+          }
+        } catch (e) {
+          setLookup("err", (el) => {
+            el.textContent = "Lookup failed: " + revertText(e);
+          });
+        } finally {
+          lookupInFlight = false;
+          btn.disabled = false;
+        }
+      }
+      $("lookupbtn").onclick = doLookup;
+      $("lookupin").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") doLookup();
+      });
+
+      /* ======================== INIT ======================== */
+      syncChainPill();
+      setWalletLabel(null);
+      updateRegEnabled();
+      syncNamePreview();
+    </script>
+  </body>
+</html>

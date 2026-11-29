@@ -1,0 +1,11 @@
+{
+  "name": "xhash-app",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "serve": "npx --yes serve .",
+    "minify": "node scripts/minify-app-html.js"
+  }
+}
