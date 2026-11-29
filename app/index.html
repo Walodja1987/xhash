@@ -247,19 +247,6 @@
         padding: 4rem 1.25rem 4.5rem;
         text-align: center;
       }
-      .eyebrow {
-        display: inline-block;
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--primary);
-        border: 1px solid oklch(0.73 0.14 190 / 0.35);
-        background: oklch(0.73 0.14 190 / 0.1);
-        padding: 0.3rem 0.8rem;
-        border-radius: 999px;
-        margin-bottom: 1.25rem;
-      }
       h1 {
         margin: 0 auto;
         max-width: 18ch;
@@ -306,6 +293,38 @@
         max-width: 30rem;
         margin: 0 auto;
         text-align: left;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        margin-bottom: 1.25rem;
+        background: var(--muted);
+        border-radius: var(--radius);
+      }
+      .tabs button {
+        border: 0;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-weight: 600;
+        font-size: 0.92rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: calc(var(--radius) - 0.2rem);
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tabs button[aria-selected="true"] {
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: 0 1px 3px #0006;
+      }
+      .tabs button:hover:not([aria-selected="true"]) {
+        color: var(--foreground);
+      }
+      .tabPanel[hidden] {
+        display: none;
       }
       .cardHead {
         display: flex;
@@ -464,10 +483,6 @@
         max-width: 38rem;
         color: var(--muted-foreground);
       }
-      .lookupCard {
-        max-width: 36rem;
-        margin: 0 auto;
-      }
       .row {
         display: flex;
         gap: 0.6rem;
@@ -524,12 +539,19 @@
         margin-bottom: 0.5rem;
       }
 
-      .grid3 {
+      .grid3,
+      .gridWhy {
         display: grid;
         gap: 1.25rem;
+      }
+      .grid3 {
         grid-template-columns: repeat(3, 1fr);
       }
-      .grid3 .card {
+      .gridWhy {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid3 .card,
+      .gridWhy .card {
         padding: 1.5rem;
       }
       .step {
@@ -545,16 +567,19 @@
         font-weight: 700;
         margin-bottom: 0.9rem;
       }
-      .grid3 h3 {
+      .grid3 h3,
+      .gridWhy h3 {
         margin: 0 0 0.4rem;
         font-size: 1.1rem;
       }
-      .grid3 p {
+      .grid3 p,
+      .gridWhy p {
         margin: 0;
         color: var(--muted-foreground);
         font-size: 0.95rem;
       }
-      .grid3 code {
+      .grid3 code,
+      .gridWhy code {
         font-family: var(--font-mono);
         font-size: 0.88em;
         color: var(--foreground);
@@ -645,7 +670,8 @@
       }
 
       @media (max-width: 760px) {
-        .grid3 {
+        .grid3,
+        .gridWhy {
           grid-template-columns: 1fr;
         }
         .heroInner {
@@ -704,7 +730,6 @@
         <div class="bgLayer registry-grid" aria-hidden="true"></div>
         <div class="bgLayer hero-glow" aria-hidden="true"></div>
         <div class="heroInner">
-          <!-- <span class="eyebrow">Wallet names, made simple</span> -->
           <h1 id="heroTitle">Your <span class="accent">0x</span> address, made human.</h1>
           <div>
             <div class="example" aria-label="Example: 0x71B4...19A2C becomes alice#34">
@@ -714,130 +739,150 @@
             </div>
           </div>
 
-          <div class="card regCard" id="register">
-            <div class="cardHead">
-              <h2>Choose a name</h2>
-              <div class="tipWrap" id="tipwrap">
-                <button
-                  type="button"
-                  class="tipBtn"
-                  id="tipbtn"
-                  aria-label="About sequential numbers"
-                  aria-describedby="tip"
-                  aria-expanded="false"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 11v5M12 7.5h.01" />
-                  </svg>
-                </button>
-                <div class="tip" id="tip" role="tooltip">
-                  <strong>Numbers are sequential.</strong> You pick the name; the contract assigns the
-                  next free number for it. The first <span class="mono">alice</span> is
-                  <span class="mono">alice#1</span>, the next is <span class="mono">alice#2</span>, and so
-                  on. Your number can't be chosen, changed, or reused.
+          <div class="card regCard" id="actioncard">
+            <div class="tabs" role="tablist" aria-label="Register or look up">
+              <button type="button" role="tab" id="tab-register" aria-selected="true" aria-controls="panel-register">
+                Register
+              </button>
+              <button type="button" role="tab" id="tab-lookup" aria-selected="false" aria-controls="panel-lookup">
+                Lookup
+              </button>
+            </div>
+
+            <div class="tabPanel" id="panel-register" role="tabpanel" aria-labelledby="tab-register">
+              <div class="cardHead">
+                <h2>Choose a name</h2>
+                <div class="tipWrap" id="tipwrap">
+                  <button
+                    type="button"
+                    class="tipBtn"
+                    id="tipbtn"
+                    aria-label="About sequential numbers"
+                    aria-describedby="tip"
+                    aria-expanded="false"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 11v5M12 7.5h.01" />
+                    </svg>
+                  </button>
+                  <div class="tip" id="tip" role="tooltip">
+                    <strong>Numbers are sequential.</strong> You pick the name; the contract assigns the
+                    next free number for it. The first <span class="mono">alice</span> is
+                    <span class="mono">alice#1</span>, the next is <span class="mono">alice#2</span>, and so
+                    on. Your number can't be chosen, changed, or reused.
+                  </div>
                 </div>
               </div>
+
+              <label class="sr-only" for="namein">Name</label>
+              <div class="nameField" id="namefield">
+                <input
+                  id="namein"
+                  type="text"
+                  inputmode="text"
+                  placeholder="alice"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                  aria-describedby="namemeta"
+                  maxlength="20"
+                />
+                <span class="suffix" aria-hidden="true">#…</span>
+              </div>
+              <p class="fieldMeta" id="namemeta" aria-live="polite"></p>
+
+              <button type="button" class="btn lg" id="regbtn">Connect wallet</button>
+              <p class="status" id="status" role="status" aria-live="polite"></p>
             </div>
 
-            <label class="sr-only" for="namein">Name</label>
-            <div class="nameField" id="namefield">
-              <input
-                id="namein"
-                type="text"
-                inputmode="text"
-                placeholder="alice"
-                autocomplete="off"
-                autocapitalize="none"
-                autocorrect="off"
-                spellcheck="false"
-                aria-describedby="namemeta"
-                maxlength="20"
-              />
-              <span class="suffix" aria-hidden="true">#…</span>
+            <div class="tabPanel" id="panel-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+              <div class="cardHead">
+                <h2>Find an address</h2>
+              </div>
+              <label class="fieldLabel" for="lookupin">name#number or 0x address</label>
+              <div class="row">
+                <input
+                  id="lookupin"
+                  type="text"
+                  placeholder="alice#34 or 0x…"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                />
+                <button type="button" class="btn" id="lookupbtn">Resolve</button>
+              </div>
+              <div id="lookupout" role="status" aria-live="polite"></div>
             </div>
-            <p class="fieldMeta" id="namemeta" aria-live="polite"></p>
-
-            <button type="button" class="btn lg" id="regbtn">Connect wallet</button>
-            <p class="status" id="status" role="status" aria-live="polite"></p>
           </div>
-        </div>
-      </section>
-
-      <section class="section" id="lookup" aria-labelledby="lookupTitle">
-        <div class="sectionHead">
-          <h2 id="lookupTitle">Lookup</h2>
-          <p>Resolve a <span class="mono">name#number</span> to its address, or an address to its name.</p>
-        </div>
-        <div class="card lookupCard">
-          <label class="fieldLabel" for="lookupin">name#number or 0x address</label>
-          <div class="row">
-            <input
-              id="lookupin"
-              type="text"
-              placeholder="alice#34 or 0x…"
-              autocomplete="off"
-              autocapitalize="none"
-              autocorrect="off"
-              spellcheck="false"
-            />
-            <button type="button" class="btn" id="lookupbtn">Resolve</button>
-          </div>
-          <div id="lookupout" role="status" aria-live="polite"></div>
         </div>
       </section>
 
       <section class="section" id="how" aria-labelledby="howTitle">
         <div class="sectionHead">
           <h2 id="howTitle">How it works</h2>
-          <p>Three steps from a hex string to something you can actually say out loud.</p>
+          <p>Three steps to a name you can actually say out loud.</p>
         </div>
         <div class="grid3">
           <div class="card">
             <div class="step" aria-hidden="true">1</div>
-            <h3>Pick a name</h3>
+            <h3>Choose a name</h3>
             <p>
-              Choose 1–20 characters using lowercase <code>a-z</code>, <code>0-9</code> and hyphens. No
-              leading, trailing, or doubled hyphens.
+              Pick something like <code>alice</code> or <code>crypto-chad</code>. The contract assigns the next
+              sequential number for that name.
             </p>
           </div>
           <div class="card">
             <div class="step" aria-hidden="true">2</div>
-            <h3>Receive the next number</h3>
+            <h3>Pay once</h3>
             <p>
-              The contract assigns the next sequential number for your name — <code>alice#1</code>, then
-              <code>alice#2</code>, and so on.
+              Pay a one-time fee of 0.001 ETH. No renewals. No subscription. Yours forever.
             </p>
           </div>
           <div class="card">
             <div class="step" aria-hidden="true">3</div>
-            <h3>Use it permanently</h3>
+            <h3>Start using it</h3>
             <p>
-              Your <code>name#number</code> is permanently bound to your address. Share it anywhere instead of
-              a long <code>0x…</code> string.
+              Share <code>alice#34</code> instead of a long <code>0x…</code> address.
             </p>
           </div>
         </div>
       </section>
 
-      <section class="section" id="principles" aria-labelledby="principlesTitle">
+      <section class="section" id="why" aria-labelledby="whyTitle">
         <div class="sectionHead">
-          <h2 id="principlesTitle">Principles</h2>
+          <h2 id="whyTitle">Why XHASH</h2>
+          <p>Built for sharing addresses without the friction of hex strings.</p>
         </div>
-        <div class="grid3">
+        <div class="gridWhy">
           <div class="card">
-            <h3>Permanent</h3>
-            <p>Once assigned, a <code>name#number</code> is never released, transferred, or reassigned.</p>
-          </div>
-          <div class="card">
-            <h3>Immutable</h3>
-            <p>No admin keys can alter registrations. The record on-chain is the source of truth.</p>
-          </div>
-          <div class="card">
-            <h3>Permissionless</h3>
+            <h3>Safer sending UX</h3>
             <p>
-              Anyone can register for themselves, for a contract they own, or via signed authorization
-              on-chain. This page focuses on self-registration.
+              Human-readable names leave less
+              room for clipboard malware and look-alike address attacks.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Permanent ownership</h3>
+            <p>
+              Register once, own it forever. No renewals, no expiration, no transfers — eliminating speculation
+              and squatting.
+            </p>
+          </div>
+          <div class="card">
+            <h3>ETH-aligned</h3>
+            <p>
+              40% of every registration fee is permanently burned via DETH, reducing ETH supply. No governance
+              token needed.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Fair &amp; sequential</h3>
+            <p>
+              Numbers are assigned in order. You can't pick, auction, or squat a specific
+              <code>#n</code> — first come, first served.
             </p>
           </div>
         </div>
@@ -1846,6 +1891,17 @@
       $("lookupin").addEventListener("keydown", (e) => {
         if (e.key === "Enter") doLookup();
       });
+
+      /* ======================== TABS ======================== */
+      function setActionTab(which) {
+        const reg = which === "register";
+        $("tab-register").setAttribute("aria-selected", reg ? "true" : "false");
+        $("tab-lookup").setAttribute("aria-selected", reg ? "false" : "true");
+        $("panel-register").hidden = !reg;
+        $("panel-lookup").hidden = reg;
+      }
+      $("tab-register").onclick = () => setActionTab("register");
+      $("tab-lookup").onclick = () => setActionTab("lookup");
 
       /* ======================== INIT ======================== */
       syncChainPill();
