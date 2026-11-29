@@ -109,6 +109,9 @@
       .heroWrap {
         position: relative;
         overflow: hidden;
+        min-height: calc(100vh - 4rem);
+        display: flex;
+        flex-direction: column;
       }
 
       /* ---------- header ---------- */
@@ -242,10 +245,15 @@
       /* ---------- hero ---------- */
       .heroInner {
         position: relative;
+        width: 100%;
         max-width: 72rem;
         margin: 0 auto;
-        padding: 4rem 1.25rem 4.5rem;
+        padding: 5.5rem 1.25rem 5rem;
         text-align: center;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
       }
       h1 {
         margin: 0 auto;
@@ -290,9 +298,12 @@
         box-shadow: 0 20px 50px -25px oklch(0.1 0.03 255 / 0.8);
       }
       .regCard {
+        width: 100%;
         max-width: 30rem;
         margin: 0 auto;
         text-align: left;
+        align-self: center;
+        flex-shrink: 0;
       }
       .tabs {
         display: grid;
@@ -483,60 +494,52 @@
         max-width: 38rem;
         color: var(--muted-foreground);
       }
-      .row {
-        display: flex;
-        gap: 0.6rem;
-      }
-      .row input {
-        flex: 1;
-        min-width: 0;
+      .lookupStack input {
+        width: 100%;
+        box-sizing: border-box;
         background: var(--background);
         border: 1px solid var(--input);
-        border-radius: calc(var(--radius) - 0.125rem);
-        padding: 0.65rem 0.85rem;
+        border-radius: var(--radius);
+        padding: 0.85rem 0.9rem;
         font-family: var(--font-mono);
-        font-size: 0.95rem;
+        font-size: 1.05rem;
         outline: 0;
+        text-align: center;
       }
-      .row input:focus {
+      .lookupStack input:focus {
         border-color: var(--primary);
         box-shadow: 0 0 0 3px oklch(0.73 0.14 190 / 0.2);
       }
-      .row input::placeholder {
+      .lookupStack input::placeholder {
         color: var(--muted-foreground);
-        opacity: 0.7;
+        opacity: 0.6;
+      }
+      #lookupbtn {
+        margin-top: 1rem;
+        width: 100%;
       }
       #lookupout {
-        margin-top: 1rem;
-        padding: 0.9rem 1rem;
-        border-radius: calc(var(--radius) - 0.125rem);
-        background: var(--background);
-        border: 1px solid var(--border);
-        font-size: 0.92rem;
+        margin: 0.85rem 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.95rem;
         color: var(--muted-foreground);
+        text-align: center;
+        word-break: break-word;
       }
       #lookupout:empty {
         display: none;
       }
       #lookupout.err {
         color: var(--destructive);
-        border-color: oklch(0.67 0.18 25 / 0.5);
       }
       #lookupout .big {
         display: block;
         font-family: var(--font-mono);
-        font-size: 1.2rem;
+        font-size: 1.05rem;
+        font-weight: 400;
         color: var(--foreground);
-        margin-bottom: 0.25rem;
-      }
-      label.fieldLabel {
-        display: block;
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted-foreground);
-        margin-bottom: 0.5rem;
       }
 
       .grid3,
@@ -567,6 +570,22 @@
         font-weight: 700;
         margin-bottom: 0.9rem;
       }
+      .whyIcon {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.6rem;
+        background: oklch(0.73 0.14 190 / 0.15);
+        color: var(--primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.9rem;
+      }
+      .whyIcon svg {
+        width: 1.15rem;
+        height: 1.15rem;
+        display: block;
+      }
       .grid3 h3,
       .gridWhy h3 {
         margin: 0 0 0.4rem;
@@ -587,12 +606,85 @@
         padding: 0.05em 0.35em;
         border-radius: 0.3rem;
       }
+      .devCard {
+        max-width: 40rem;
+        margin: 0 auto;
+        text-align: center;
+        padding: 2.25rem 1.75rem;
+      }
+      .devEyebrow {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--primary);
+        background: oklch(0.73 0.14 190 / 0.12);
+        border: 1px solid oklch(0.73 0.14 190 / 0.28);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .devCard h2 {
+        font-size: clamp(1.35rem, 3vw, 1.75rem);
+        margin-bottom: 0.75rem;
+      }
+      .devCard p {
+        margin: 0 auto 1.35rem;
+        max-width: 32rem;
+        color: var(--muted-foreground);
+        line-height: 1.55;
+      }
+      .devCard code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        color: var(--foreground);
+      }
+      .devCard .btn.outline {
+        display: inline-flex;
+        gap: 0.4rem;
+        text-decoration: none;
+      }
+      .devCard .btn.outline svg {
+        width: 0.95rem;
+        height: 0.95rem;
+      }
       footer {
         border-top: 1px solid var(--border);
-        padding: 2rem 1.25rem;
+        padding: 2.5rem 1.25rem 2rem;
         text-align: center;
         color: var(--muted-foreground);
         font-size: 0.85rem;
+      }
+      .footerLinks {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 1.1rem 1.5rem;
+        margin-bottom: 1.1rem;
+      }
+      .footerLinks a {
+        color: var(--muted-foreground);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .footerLinks a:hover {
+        color: var(--foreground);
+      }
+      .footerLinks svg {
+        width: 1rem;
+        height: 1rem;
+        display: block;
+      }
+      .footerBy {
+        margin: 0 0 0.85rem;
+        font-size: 0.85rem;
+      }
+      .footerTag {
+        margin: 0;
+        font-size: 0.8rem;
+        opacity: 0.85;
       }
 
       /* ---------- overlays ---------- */
@@ -675,7 +767,8 @@
           grid-template-columns: 1fr;
         }
         .heroInner {
-          padding-top: 2.75rem;
+          padding-top: 3.5rem;
+          padding-bottom: 3.5rem;
         }
         .card {
           padding: 1.25rem;
@@ -686,14 +779,11 @@
         .chainPill .chainName {
           display: none;
         }
-        .row {
-          flex-direction: column;
-        }
         .nameField input,
         .nameField .suffix {
           font-size: 1.25rem;
         }
-        .row input {
+        .lookupStack input {
           font-size: 16px;
         }
       }
@@ -798,11 +888,8 @@
             </div>
 
             <div class="tabPanel" id="panel-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
-              <div class="cardHead">
-                <h2>Find an address</h2>
-              </div>
-              <label class="fieldLabel" for="lookupin">name#number or 0x address</label>
-              <div class="row">
+              <div class="lookupStack">
+                <label class="sr-only" for="lookupin">name#number or 0x address</label>
                 <input
                   id="lookupin"
                   type="text"
@@ -812,9 +899,9 @@
                   autocorrect="off"
                   spellcheck="false"
                 />
-                <button type="button" class="btn" id="lookupbtn">Resolve</button>
+                <div id="lookupout" role="status" aria-live="polite"></div>
+                <button type="button" class="btn lg" id="lookupbtn">Resolve</button>
               </div>
-              <div id="lookupout" role="status" aria-live="polite"></div>
             </div>
           </div>
         </div>
@@ -858,13 +945,24 @@
         </div>
         <div class="gridWhy">
           <div class="card">
+            <div class="whyIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
             <h3>Safer sending UX</h3>
             <p>
-              Human-readable names leave less
-              room for clipboard malware and look-alike address attacks.
+              Human-readable names leave less room for clipboard malware and look-alike address attacks.
             </p>
           </div>
           <div class="card">
+            <div class="whyIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V8a4 4 0 018 0v3" />
+              </svg>
+            </div>
             <h3>Permanent ownership</h3>
             <p>
               Register once, own it forever. No renewals, no expiration, no transfers — eliminating speculation
@@ -872,6 +970,11 @@
             </p>
           </div>
           <div class="card">
+            <div class="whyIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3c2 4-2 5-1 9 3-1 6-4 6-8 4 4 4 9 1 12a7 7 0 11-12.5-1C8 11 10 8 12 3z" />
+              </svg>
+            </div>
             <h3>ETH-aligned</h3>
             <p>
               40% of every registration fee is permanently burned via DETH, reducing ETH supply. No governance
@@ -879,6 +982,11 @@
             </p>
           </div>
           <div class="card">
+            <div class="whyIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+            </div>
             <h3>Fair &amp; sequential</h3>
             <p>
               Numbers are assigned in order. You can't pick, auction, or squat a specific
@@ -887,9 +995,52 @@
           </div>
         </div>
       </section>
+
+      <section class="section" id="developers" aria-labelledby="devTitle">
+        <div class="card devCard">
+          <span class="devEyebrow">For developers</span>
+          <h2 id="devTitle">Bring XHASH to your app</h2>
+          <p>
+            XHASH is a simple on-chain registry. Resolve a <code>name#number</code> to its permanently
+            associated Ethereum address with a single read call.
+          </p>
+          <a
+            class="btn outline"
+            href="https://github.com/Walodja1987/xhash/blob/main/docs/API.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Developer Docs
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M14 4h6v6M20 4L10 14M10 7H4v13h13v-6" />
+            </svg>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <footer>XHASH — permanent name#number identifiers for Ethereum addresses.</footer>
+    <footer>
+      <nav class="footerLinks" aria-label="Footer">
+        <a href="https://github.com/Walodja1987/xhash/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer"
+          >Docs</a
+        >
+        <a
+          href="https://sepolia.etherscan.io/address/0x6419E8Ec8454CE168F2d1E458eed5ce4516F8f8F"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Contract</a
+        >
+        <a href="https://x.com/Walodja1987" target="_blank" rel="noopener noreferrer" aria-label="X">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.725-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"
+            />
+          </svg>
+        </a>
+      </nav>
+      <p class="footerBy">Developed by DIVA Technologies AG</p>
+      <p class="footerTag">XHASH — permanent identifiers for Ethereum addresses.</p>
+    </footer>
 
     <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlaytitle">
       <div class="modal">
