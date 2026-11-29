@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 interface IDETH {
     event ETHBurned(address indexed sender, address indexed dethRecipient, uint256 amount);
