@@ -2,6 +2,12 @@
 pragma solidity 0.8.28;
 
 interface IXHASH {
+    struct RegisterNameAuth {
+        address recipient;
+        string name;
+        uint256 validUntil;
+    }
+
     event Registered(
         bytes32 indexed nameKey,
         address indexed target,
@@ -18,6 +24,18 @@ interface IXHASH {
     function register(
         string calldata name
     ) external payable returns (uint64 number);
+    function registerNameForOwnedContract(
+        address recipient,
+        string calldata name
+    ) external payable returns (uint64 number);
+    function registerNameWithAuthorization(
+        RegisterNameAuth calldata registerNameAuth,
+        bytes calldata signature
+    ) external payable returns (uint64 number);
+    function batchRegisterNameWithAuthorization(
+        RegisterNameAuth[] calldata registerNameAuths,
+        bytes[] calldata signatures
+    ) external payable returns (uint256 successfulCount);
     function claimFees(address recipient) external;
     function claimFeesToSelf() external;
 
@@ -35,6 +53,10 @@ interface IXHASH {
     function nextNumberOf(string calldata name) external view returns (uint64 number);
     function registrationOpen(string calldata name) external view returns (bool);
     function getPendingFees(address account) external view returns (uint256 amount);
+    function isValidSignature(
+        RegisterNameAuth calldata registerNameAuth,
+        bytes calldata signature
+    ) external view returns (bool valid);
 
     function xhashOf(address target) external view returns (string memory xhash);
     function format(

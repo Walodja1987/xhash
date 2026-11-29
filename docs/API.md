@@ -35,7 +35,7 @@ Name rules (same charset and hyphen rules as XNS labels):
 Core properties:
 - Every valid XHASH maps to exactly one nonzero Ethereum address.
 - Every address can receive at most one XHASH.
-- Only `msg.sender` may register, and only for itself.
+- Callers may register for themselves, or for owned smart contracts.
 - Registrations are permanent, immutable, and non-transferable.
 - Counters are allocated sequentially per name, starting at 1.
 - Registrants cannot select their counter.
@@ -118,6 +118,89 @@ function register(string name) external payable returns (uint64 number)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | number | uint64 | Assigned counter for `name`. |
+
+### registerNameForOwnedContract
+
+
+Assigns the next sequential XHASH for `name` to an owned smart
+contract.
+
+Authorization is checked via `recipient.owner()` or, if that call
+fails, `recipient.getOwner()`. If `owner()` succeeds, its return value
+alone is used (including `address(0)`); `getOwner()` is not tried.
+
+```solidity
+function registerNameForOwnedContract(address recipient, string name) external payable returns (uint64 number)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| recipient | address | Smart-contract address that will receive the XHASH. |
+| name | string | Name to register. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| number | uint64 | Assigned counter for `name`. |
+
+### registerNameWithAuthorization
+
+
+Registers `name` for `recipient` when explicitly authorized via
+EIP-712 signature by `recipient`.
+
+This allows sponsorship: the caller pays, but the signed recipient
+receives the XHASH.
+
+Supports both EOA signatures and EIP-1271 contract-wallet signatures.
+
+```solidity
+function registerNameWithAuthorization(struct XHASH.RegisterNameAuth registerNameAuth, bytes signature) external payable returns (uint64 number)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| registerNameAuth | struct XHASH.RegisterNameAuth | Authorization payload (recipient, name, validity). |
+| signature | bytes | EIP-712 signature by recipient or EIP-1271 contract signature. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| number | uint64 | Assigned counter for `name`. |
+
+### batchRegisterNameWithAuthorization
+
+
+Batch version of `registerNameWithAuthorization`.
+
+Entries where the recipient is already registered are skipped and not
+charged. All other validation/auth checks are enforced.
+
+```solidity
+function batchRegisterNameWithAuthorization(struct XHASH.RegisterNameAuth[] registerNameAuths, bytes[] signatures) external payable returns (uint256 successfulCount)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| registerNameAuths | struct XHASH.RegisterNameAuth[] | Array of authorization payloads. |
+| signatures | bytes[] | Array of signatures matching `registerNameAuths`. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| successfulCount | uint256 | Number of successful registrations. |
 
 ### claimFees
 
@@ -365,6 +448,30 @@ function getPendingFees(address account) external view returns (uint256 amount)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | amount | uint256 | Pending ETH amount. |
+
+### isValidSignature
+
+
+Returns whether a `RegisterNameAuth` authorization is currently
+usable: cryptographically valid, unused, and not expired.
+
+```solidity
+function isValidSignature(struct XHASH.RegisterNameAuth registerNameAuth, bytes signature) external view returns (bool valid)
+```
+
+
+#### Parameters
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| registerNameAuth | struct XHASH.RegisterNameAuth | Authorization payload to check. |
+| signature | bytes | Signature to validate. |
+
+#### Return Values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| valid | bool | True if currently usable, false otherwise. |
 
 ### xhashOf
 
@@ -624,8 +731,7 @@ uint256 MAX_NAME_LENGTH
 Largest assignable counter (six decimal digits, unpadded).
 
 999,999 registrations per name. Canonical identifiers are at most
-27 characters (`20`-char name + `#` + `999999`), shorter than a
-42-character Ethereum address.
+27 characters (`20`-char name + `#` + `999999`).
 
 ```solidity
 uint64 MAX_NUMBER
@@ -664,6 +770,24 @@ struct Record {
 
 _Permanent name and counter assigned to an address.
 `number == 0` means the address is not registered._
+
+
+
+
+### RegisterNameAuth
+
+```solidity
+struct RegisterNameAuth {
+  address recipient;
+  string name;
+  uint256 validUntil;
+```
+
+
+
+
+_Argument for `registerNameWithAuthorization` function (EIP-712 based).
+`validUntil` is a unix timestamp; the authorization is invalid after that time._
 
 
 

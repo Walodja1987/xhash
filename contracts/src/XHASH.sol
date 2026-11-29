@@ -2,6 +2,10 @@
 pragma solidity 0.8.28;
 
 import {IDETH} from "./interfaces/IDETH.sol";
+import {IOwnableContract} from "./interfaces/IOwnableContract.sol";
+import {IGetOwnerContract} from "./interfaces/IGetOwnerContract.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -47,7 +51,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// Core properties:
 /// - Every valid XHASH maps to exactly one nonzero Ethereum address.
 /// - Every address can receive at most one XHASH.
-/// - Only `msg.sender` may register, and only for itself.
+/// - Callers may register for themselves, or for owned smart contracts.
 /// - Registrations are permanent, immutable, and non-transferable.
 /// - Counters are allocated sequentially per name, starting at 1.
 /// - Registrants cannot select their counter.
@@ -69,7 +73,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// name) further registrations of that name permanently stop. Other names
 /// remain registrable. Existing XHASHes remain valid and resolvable
 /// indefinitely.
-contract XHASH is Ownable2Step, ReentrancyGuard {
+contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
     // Types
     // -------------------------------------------------------------------------
@@ -79,6 +83,14 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     struct Record {
         string name;
         uint64 number;
+    }
+
+    /// @dev Argument for `registerNameWithAuthorization` function (EIP-712 based).
+    /// `validUntil` is a unix timestamp; the authorization is invalid after that time.
+    struct RegisterNameAuth {
+        address recipient;
+        string name;
+        uint256 validUntil;
     }
 
     // -------------------------------------------------------------------------
@@ -100,6 +112,13 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
 
     /// @dev Pull-based protocol fees credited to current and former owners.
     mapping(address account => uint256 amount) private _pendingFees;
+
+    /// @dev Tracks used authorization digests to prevent replay.
+    mapping(bytes32 digest => bool used) private _usedAuthorizations;
+
+    // EIP-712 struct type hash for `RegisterNameAuth`.
+    bytes32 private constant _REGISTER_NAME_AUTH_TYPEHASH =
+        keccak256("RegisterNameAuth(address recipient,string name,uint256 validUntil)");
 
     // -------------------------------------------------------------------------
     // Constants
@@ -165,7 +184,7 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
 
     /// @param initialOwner Initial owner and recipient of future protocol fees.
-    constructor(address initialOwner) Ownable(initialOwner) {}
+    constructor(address initialOwner) EIP712("XHASH", "1") Ownable(initialOwner) {}
 
     /// @notice Renouncing ownership is disabled.
     ///
@@ -203,45 +222,175 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
     function register(
         string calldata name
     ) external payable nonReentrant returns (uint64 number) {
-        address target = msg.sender;
+        return _register(msg.sender, name);
+    }
 
-        require(
-            msg.value >= REGISTRATION_FEE,
-            "XHASH: insufficient payment"
+    /// @notice Assigns the next sequential XHASH for `name` to an owned smart
+    /// contract.
+    ///
+    /// Authorization is checked via `recipient.owner()` or, if that call
+    /// fails, `recipient.getOwner()`. If `owner()` succeeds, its return value
+    /// alone is used (including `address(0)`); `getOwner()` is not tried.
+    ///
+    /// @param recipient Smart-contract address that will receive the XHASH.
+    /// @param name Name to register.
+    /// @return number Assigned counter for `name`.
+    function registerNameForOwnedContract(
+        address recipient,
+        string calldata name
+    ) external payable nonReentrant returns (uint64 number) {
+        require(recipient.code.length > 0, "XHASH: recipient not contract");
+        require(_isOwnerOf(recipient, msg.sender), "XHASH: not authorized");
+
+        return _register(recipient, name);
+    }
+
+    /// @notice Registers `name` for `recipient` when explicitly authorized via
+    /// EIP-712 signature by `recipient`.
+    ///
+    /// This allows sponsorship: the caller pays, but the signed recipient
+    /// receives the XHASH.
+    ///
+    /// Supports both EOA signatures and EIP-1271 contract-wallet signatures.
+    ///
+    /// @param registerNameAuth Authorization payload (recipient, name, validity).
+    /// @param signature EIP-712 signature by recipient or EIP-1271 contract signature.
+    /// @return number Assigned counter for `name`.
+    function registerNameWithAuthorization(
+        RegisterNameAuth calldata registerNameAuth,
+        bytes calldata signature
+    ) external payable nonReentrant returns (uint64 number) {
+        require(registerNameAuth.recipient != address(0), "XHASH: zero recipient");
+        require(block.timestamp <= registerNameAuth.validUntil, "XHASH: authorization expired");
+
+        bytes32 digest = _hashTypedDataV4(
+            _getRegisterNameAuthHash(registerNameAuth)
         );
+        require(!_usedAuthorizations[digest], "XHASH: authorization already used");
         require(
-            _recordOf[target].number == 0,
-            "XHASH: address already registered"
+            SignatureChecker.isValidSignatureNow(
+                registerNameAuth.recipient,
+                digest,
+                signature
+            ),
+            "XHASH: bad authorization"
         );
+
+        _usedAuthorizations[digest] = true;
+
+        number = _assignName(registerNameAuth.recipient, registerNameAuth.name);
+        _processETHPayment(REGISTRATION_FEE);
+    }
+
+    /// @notice Batch version of `registerNameWithAuthorization`.
+    ///
+    /// Entries where the recipient is already registered are skipped and not
+    /// charged. All other validation/auth checks are enforced.
+    ///
+    /// @param registerNameAuths Array of authorization payloads.
+    /// @param signatures Array of signatures matching `registerNameAuths`.
+    /// @return successfulCount Number of successful registrations.
+    function batchRegisterNameWithAuthorization(
+        RegisterNameAuth[] calldata registerNameAuths,
+        bytes[] calldata signatures
+    ) external payable nonReentrant returns (uint256 successfulCount) {
+        require(registerNameAuths.length == signatures.length, "XHASH: length mismatch");
+        require(registerNameAuths.length > 0, "XHASH: empty array");
+
+        uint256 successful = 0;
+        for (uint256 i; i < registerNameAuths.length; ) {
+            RegisterNameAuth calldata auth = registerNameAuths[i];
+
+            require(auth.recipient != address(0), "XHASH: zero recipient");
+            require(_isValidName(auth.name), "XHASH: invalid name");
+
+            // Skip if recipient already has a name (griefing protection).
+            if (_recordOf[auth.recipient].number > 0) {
+                unchecked {
+                    ++i;
+                }
+                continue;
+            }
+
+            bytes32 digest = _hashTypedDataV4(_getRegisterNameAuthHash(auth));
+
+            // Skip if this authorization digest was already consumed.
+            if (_usedAuthorizations[digest]) {
+                unchecked {
+                    ++i;
+                }
+                continue;
+            }
+
+            require(block.timestamp <= auth.validUntil, "XHASH: authorization expired");
+            require(
+                SignatureChecker.isValidSignatureNow(
+                    auth.recipient,
+                    digest,
+                    signatures[i]
+                ),
+                "XHASH: bad authorization"
+            );
+
+            _usedAuthorizations[digest] = true;
+            _assignName(auth.recipient, auth.name);
+            unchecked {
+                ++successful;
+                ++i;
+            }
+        }
+
+        if (successful > 0) {
+            uint256 requiredAmount = REGISTRATION_FEE * successful;
+            require(msg.value >= requiredAmount, "XHASH: insufficient payment");
+            _processETHPayment(requiredAmount);
+            return successful;
+        }
+
+        // If no registrations succeeded, refund all payment.
+        if (msg.value > 0) {
+            (bool ok, ) = msg.sender.call{value: msg.value}("");
+            require(ok, "XHASH: refund failed");
+        }
+        return 0;
+    }
+
+    /// @dev Shared registration body used by self-registration and
+    /// owned-contract registration.
+    function _register(
+        address target,
+        string calldata name
+    ) private returns (uint64 number) {
+        require(msg.value >= REGISTRATION_FEE, "XHASH: insufficient payment");
+        number = _assignName(target, name);
+        _processETHPayment(REGISTRATION_FEE);
+    }
+
+    /// @dev Assigns the next counter of `name` to `target` and emits
+    /// `Registered`.
+    function _assignName(
+        address target,
+        string calldata name
+    ) private returns (uint64 number) {
+        require(_recordOf[target].number == 0, "XHASH: address already registered");
         require(_isValidName(name), "XHASH: invalid name");
 
         bytes32 nameKey = keccak256(bytes(name));
-
         number = _nextNumberOf[nameKey];
-
         if (number == 0) {
             number = 1;
         }
 
-        require(
-            number <= MAX_NUMBER,
-            "XHASH: number space exhausted"
-        );
+        require(number <= MAX_NUMBER, "XHASH: number space exhausted");
 
         _addressOf[nameKey][number] = target;
         _recordOf[target] = Record({name: name, number: number});
 
         unchecked {
-            /*
-             * MAX_NUMBER + 1 fits safely inside uint64 and represents the
-             * permanent exhaustion state for this name.
-             */
             _nextNumberOf[nameKey] = number + 1;
         }
 
         emit Registered(nameKey, target, msg.sender, name, number);
-
-        _processETHPayment();
     }
 
     /// @notice Claims all fees accrued to `msg.sender` and sends them to
@@ -408,6 +557,37 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
         return _pendingFees[account];
     }
 
+    /// @notice Returns whether a `RegisterNameAuth` authorization is currently
+    /// usable: cryptographically valid, unused, and not expired.
+    ///
+    /// @param registerNameAuth Authorization payload to check.
+    /// @param signature Signature to validate.
+    /// @return valid True if currently usable, false otherwise.
+    function isValidSignature(
+        RegisterNameAuth calldata registerNameAuth,
+        bytes calldata signature
+    ) external view returns (bool valid) {
+        if (registerNameAuth.recipient == address(0)) {
+            return false;
+        }
+        if (block.timestamp > registerNameAuth.validUntil) {
+            return false;
+        }
+
+        bytes32 digest = _hashTypedDataV4(
+            _getRegisterNameAuthHash(registerNameAuth)
+        );
+        if (_usedAuthorizations[digest]) {
+            return false;
+        }
+
+        return SignatureChecker.isValidSignatureNow(
+            registerNameAuth.recipient,
+            digest,
+            signature
+        );
+    }
+
     // =========================================================================
     // XHASH formatting
     // =========================================================================
@@ -511,17 +691,20 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
 
     /// @dev Burns part of the registration fee, credits the protocol fee,
     /// and refunds any excess payment.
-    function _processETHPayment() private {
+    function _processETHPayment(uint256 requiredAmount) private {
+        uint256 burnAmount = (requiredAmount * BURN_AMOUNT) / REGISTRATION_FEE;
+        uint256 ownerFee = requiredAmount - burnAmount;
+
         // DETH credits the caller that funded the registration.
-        IDETH(DETH).burn{value: BURN_AMOUNT}(msg.sender);
+        IDETH(DETH).burn{value: burnAmount}(msg.sender);
 
         /*
          * Credit the owner at registration time. A later ownership transfer
          * does not migrate this already-accrued balance.
          */
-        _pendingFees[owner()] += OWNER_FEE;
+        _pendingFees[owner()] += ownerFee;
 
-        uint256 excess = msg.value - REGISTRATION_FEE;
+        uint256 excess = msg.value - requiredAmount;
 
         if (excess > 0) {
             (bool success, ) = msg.sender.call{value: excess}("");
@@ -594,6 +777,38 @@ contract XHASH is Ownable2Step, ReentrancyGuard {
         }
 
         return true;
+    }
+
+    /// @dev Returns whether `caller` controls `target` via `owner()` or
+    /// `getOwner()`.
+    ///
+    /// If `owner()` succeeds, its return value is authoritative (including
+    /// `address(0)`). `getOwner()` is only tried when `owner()` reverts or is
+    /// absent.
+    function _isOwnerOf(address target, address caller) private view returns (bool) {
+        try IOwnableContract(target).owner() returns (address contractOwner) {
+            return contractOwner == caller;
+        } catch {}
+
+        try IGetOwnerContract(target).getOwner() returns (address contractOwner) {
+            return contractOwner == caller;
+        } catch {}
+
+        return false;
+    }
+
+    /// @dev Helper function to return hash of `RegisterNameAuth` details.
+    function _getRegisterNameAuthHash(
+        RegisterNameAuth calldata registerNameAuth
+    ) private pure returns (bytes32 registerNameAuthHash) {
+        registerNameAuthHash = keccak256(
+            abi.encode(
+                _REGISTER_NAME_AUTH_TYPEHASH,
+                registerNameAuth.recipient,
+                keccak256(bytes(registerNameAuth.name)),
+                registerNameAuth.validUntil
+            )
+        );
     }
 
     /// @dev Formats an already-validated name and a validated counter.

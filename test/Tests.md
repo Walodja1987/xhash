@@ -16,6 +16,9 @@
 - Should allocate sequential numbers per name (`alice#1`, `alice#2`, `bob#1`)
 - Should register single-character (`x#1`) and hyphenated (`alice-bob#1`) names
 - Should burn via DETH (credited to caller), credit owner fees, and refund excess
+- Should register for owned contracts via `owner()` and `getOwner()` fallback
+- Should register via recipient EIP-712 authorization (including ERC-1271 wallets)
+- Should batch register via recipient EIP-712 authorizations (skip already-registered recipients and charge only successes)
 - Should assign `MAX_NUMBER` for a name and then reject further registrations of that name (`number space exhausted`), while leaving other names registrable
 
 #### Reverts
@@ -23,6 +26,10 @@
 - Should revert for insufficient payment
 - Should revert when address is already registered
 - Should revert for an invalid name
+- Should revert when recipient is not a contract
+- Should revert when caller is not authorized for recipient contract ownership
+- Should revert for expired, invalid, or reused authorization signatures
+- Should revert batch calls for empty/length-mismatched arrays
 - Should revert when excess refund fails
 
 ---

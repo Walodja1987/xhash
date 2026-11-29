@@ -10,9 +10,6 @@ describe("XHASH", function () {
   const BURN_AMOUNT = ethers.parseEther("0.0004");
   const OWNER_FEE = ethers.parseEther("0.0006");
   const MAX_NUMBER = 999_999n;
-  // Ownable (slot 0) + Ownable2Step (slot 1) + two mappings (slots 2–3).
-  // ReentrancyGuard uses namespaced storage, so _nextNumberOf is at slot 4.
-  const NEXT_NUMBER_OF_SLOT = 4n;
 
   interface SetupOutput {
     xhash: Contract;
@@ -49,23 +46,59 @@ describe("XHASH", function () {
     return ethers.keccak256(ethers.toUtf8Bytes(name));
   }
 
+  async function signRegisterNameAuth(
+    xhash: Contract,
+    signer: SignerWithAddress,
+    recipient: string,
+    name: string,
+    validUntil: bigint,
+  ): Promise<string> {
+    const network = await ethers.provider.getNetwork();
+    const domain = {
+      name: "XHASH",
+      version: "1",
+      chainId: network.chainId,
+      verifyingContract: await xhash.getAddress(),
+    };
+
+    const types = {
+      RegisterNameAuth: [
+        { name: "recipient", type: "address" },
+        { name: "name", type: "string" },
+        { name: "validUntil", type: "uint256" },
+      ],
+    };
+
+    const value = { recipient, name, validUntil };
+    return signer.signTypedData(domain, types, value);
+  }
+
   async function setNextNumberOf(
     xhash: Contract,
     name: string,
     value: bigint,
   ) {
-    const slot = ethers.keccak256(
-      ethers.AbiCoder.defaultAbiCoder().encode(
-        ["bytes32", "uint256"],
-        [nameKey(name), NEXT_NUMBER_OF_SLOT],
-      ),
-    );
+    const contractAddress = await xhash.getAddress();
+    const abiCoder = ethers.AbiCoder.defaultAbiCoder();
+    const encodedValue = ethers.zeroPadValue(ethers.toBeHex(value), 32);
 
-    await ethers.provider.send("hardhat_setStorageAt", [
-      await xhash.getAddress(),
-      slot,
-      ethers.zeroPadValue(ethers.toBeHex(value), 32),
-    ]);
+    for (let candidateSlot = 0n; candidateSlot < 64n; candidateSlot++) {
+      const slot = ethers.keccak256(
+        abiCoder.encode(["bytes32", "uint256"], [nameKey(name), candidateSlot]),
+      );
+
+      await ethers.provider.send("hardhat_setStorageAt", [
+        contractAddress,
+        slot,
+        encodedValue,
+      ]);
+
+      if ((await xhash.nextNumberOf(name)) === value) {
+        return;
+      }
+    }
+
+    throw new Error("Unable to locate _nextNumberOf storage slot");
   }
 
   describe("Contract initialization", function () {
@@ -225,6 +258,116 @@ describe("XHASH", function () {
       ).to.be.revertedWith("XHASH: invalid name");
     });
 
+    it("Should register for an owned contract via owner()", async () => {
+      const s = await loadFixture(setup);
+      const recipient = await ethers.deployContract("OwnableRecipient", [
+        s.user1.address,
+      ]);
+      await recipient.waitForDeployment();
+
+      await expect(
+        s.xhash
+          .connect(s.user1)
+          .registerNameForOwnedContract(
+            await recipient.getAddress(),
+            "vault",
+            { value: REGISTRATION_FEE },
+          ),
+      )
+        .to.emit(s.xhash, "Registered")
+        .withArgs(
+          nameKey("vault"),
+          await recipient.getAddress(),
+          s.user1.address,
+          "vault",
+          1n,
+        );
+
+      expect(await s.xhash.xhashOf(await recipient.getAddress())).to.equal(
+        "vault#1",
+      );
+    });
+
+    it("Should register for an owned contract via getOwner() fallback", async () => {
+      const s = await loadFixture(setup);
+      const recipient = await ethers.deployContract("OwnerRevertsRecipient", [
+        s.user2.address,
+      ]);
+      await recipient.waitForDeployment();
+
+      await s.xhash
+        .connect(s.user2)
+        .registerNameForOwnedContract(await recipient.getAddress(), "module", {
+          value: REGISTRATION_FEE,
+        });
+
+      expect(await s.xhash.xhashOf(await recipient.getAddress())).to.equal(
+        "module#1",
+      );
+    });
+
+    it("Should register when only getOwner() exists", async () => {
+      const s = await loadFixture(setup);
+      const recipient = await ethers.deployContract("GetOwnerRecipient", [
+        s.user3.address,
+      ]);
+      await recipient.waitForDeployment();
+
+      await s.xhash
+        .connect(s.user3)
+        .registerNameForOwnedContract(await recipient.getAddress(), "agent", {
+          value: REGISTRATION_FEE,
+        });
+
+      expect(await s.xhash.xhashOf(await recipient.getAddress())).to.equal(
+        "agent#1",
+      );
+    });
+
+    it("Should revert when recipient is not a contract", async () => {
+      const s = await loadFixture(setup);
+
+      await expect(
+        s.xhash.connect(s.user1).registerNameForOwnedContract(
+          s.user2.address,
+          "alice",
+          { value: REGISTRATION_FEE },
+        ),
+      ).to.be.revertedWith("XHASH: recipient not contract");
+    });
+
+    it("Should revert when caller does not own recipient contract", async () => {
+      const s = await loadFixture(setup);
+      const recipient = await ethers.deployContract("OwnableRecipient", [
+        s.user1.address,
+      ]);
+      await recipient.waitForDeployment();
+
+      await expect(
+        s.xhash.connect(s.user2).registerNameForOwnedContract(
+          await recipient.getAddress(),
+          "vault",
+          { value: REGISTRATION_FEE },
+        ),
+      ).to.be.revertedWith("XHASH: not authorized");
+    });
+
+    it("Should treat owner() as authoritative when it succeeds", async () => {
+      const s = await loadFixture(setup);
+      const recipient = await ethers.deployContract("OwnerZeroGetOwnerRecipient", [
+        s.user1.address,
+      ]);
+      await recipient.waitForDeployment();
+
+      await expect(
+        s.xhash.connect(s.user1).registerNameForOwnedContract(
+          await recipient.getAddress(),
+          "proxy",
+          { value: REGISTRATION_FEE },
+        ),
+      ).to.be.revertedWith("XHASH: not authorized");
+    });
+
     it("Should revert when refund fails", async () => {
       const s = await loadFixture(setup);
       const caller = await ethers.deployContract("NoReceiveRegisterCaller");
@@ -235,6 +378,288 @@ describe("XHASH", function () {
           value: REGISTRATION_FEE + 1n,
         }),
       ).to.be.revertedWith("XHASH: refund failed");
+    });
+
+    it("Should register with recipient authorization (sponsored flow)", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        s.user1.address,
+        "alice",
+        validUntil,
+      );
+
+      await expect(
+        s.xhash
+          .connect(s.user2)
+          .registerNameWithAuthorization(
+            {
+              recipient: s.user1.address,
+              name: "alice",
+              validUntil,
+            },
+            signature,
+            { value: REGISTRATION_FEE },
+          ),
+      )
+        .to.emit(s.xhash, "Registered")
+        .withArgs(nameKey("alice"), s.user1.address, s.user2.address, "alice", 1n);
+
+      expect(await s.xhash.xhashOf(s.user1.address)).to.equal("alice#1");
+      expect(await s.deth.burned(s.user2.address)).to.equal(BURN_AMOUNT);
+      expect(await s.deth.burned(s.user1.address)).to.equal(0n);
+    });
+
+    it("Should register with ERC-1271 contract signature authorization", async () => {
+      const s = await loadFixture(setup);
+      const wallet = await ethers.deployContract("ContractSignatureWallet", [
+        s.user1.address,
+      ]);
+      await wallet.waitForDeployment();
+
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        await wallet.getAddress(),
+        "vault",
+        validUntil,
+      );
+
+      await s.xhash.connect(s.user2).registerNameWithAuthorization(
+        {
+          recipient: await wallet.getAddress(),
+          name: "vault",
+          validUntil,
+        },
+        signature,
+        { value: REGISTRATION_FEE },
+      );
+
+      expect(await s.xhash.xhashOf(await wallet.getAddress())).to.equal("vault#1");
+    });
+
+    it("Should revert for expired authorization", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp - 1);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        s.user1.address,
+        "alice",
+        validUntil,
+      );
+
+      await expect(
+        s.xhash
+          .connect(s.user2)
+          .registerNameWithAuthorization(
+            {
+              recipient: s.user1.address,
+              name: "alice",
+              validUntil,
+            },
+            signature,
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: authorization expired");
+    });
+
+    it("Should revert for bad authorization", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user2,
+        s.user1.address,
+        "alice",
+        validUntil,
+      );
+
+      await expect(
+        s.xhash
+          .connect(s.user3)
+          .registerNameWithAuthorization(
+            {
+              recipient: s.user1.address,
+              name: "alice",
+              validUntil,
+            },
+            signature,
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: bad authorization");
+    });
+
+    it("Should revert when authorization is reused", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        s.user1.address,
+        "alice",
+        validUntil,
+      );
+
+      await s.xhash.connect(s.user2).registerNameWithAuthorization(
+        {
+          recipient: s.user1.address,
+          name: "alice",
+          validUntil,
+        },
+        signature,
+        { value: REGISTRATION_FEE },
+      );
+
+      await expect(
+        s.xhash
+          .connect(s.user3)
+          .registerNameWithAuthorization(
+            {
+              recipient: s.user1.address,
+              name: "alice",
+              validUntil,
+            },
+            signature,
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: authorization already used");
+    });
+
+    it("Should batch register with authorization and charge only successful entries", async () => {
+      const s = await loadFixture(setup);
+
+      await s.xhash.connect(s.user1).register("pre", { value: REGISTRATION_FEE });
+      const baselineOwnerFees = await s.xhash.getPendingFees(s.owner.address);
+
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const auths = [
+        { recipient: s.user1.address, name: "alice", validUntil }, // skipped: already registered
+        { recipient: s.user2.address, name: "alice", validUntil }, // success -> alice#1
+        { recipient: s.user3.address, name: "alice", validUntil }, // success -> alice#2
+      ];
+
+      const signatures = [
+        await signRegisterNameAuth(s.xhash, s.user1, auths[0].recipient, auths[0].name, validUntil),
+        await signRegisterNameAuth(s.xhash, s.user2, auths[1].recipient, auths[1].name, validUntil),
+        await signRegisterNameAuth(s.xhash, s.user3, auths[2].recipient, auths[2].name, validUntil),
+      ];
+
+      const payment = REGISTRATION_FEE * 3n;
+      const successfulCount = await s.xhash
+        .connect(s.owner)
+        .batchRegisterNameWithAuthorization.staticCall(auths, signatures, { value: payment });
+      expect(successfulCount).to.equal(2n);
+
+      await s.xhash
+        .connect(s.owner)
+        .batchRegisterNameWithAuthorization(auths, signatures, { value: payment });
+
+      expect(await s.xhash.xhashOf(s.user2.address)).to.equal("alice#1");
+      expect(await s.xhash.xhashOf(s.user3.address)).to.equal("alice#2");
+      expect(await s.deth.burned(s.owner.address)).to.equal(BURN_AMOUNT * 2n);
+      expect(await s.xhash.getPendingFees(s.owner.address)).to.equal(
+        baselineOwnerFees + OWNER_FEE * 2n,
+      );
+    });
+
+    it("Should return 0 and refund all payment when all batch entries are skipped", async () => {
+      const s = await loadFixture(setup);
+
+      await s.xhash.connect(s.user1).register("u1", { value: REGISTRATION_FEE });
+      await s.xhash.connect(s.user2).register("u2", { value: REGISTRATION_FEE });
+
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const auths = [
+        { recipient: s.user1.address, name: "alice", validUntil },
+        { recipient: s.user2.address, name: "bob", validUntil },
+      ];
+      const signatures = [
+        await signRegisterNameAuth(s.xhash, s.user1, auths[0].recipient, auths[0].name, validUntil),
+        await signRegisterNameAuth(s.xhash, s.user2, auths[1].recipient, auths[1].name, validUntil),
+      ];
+
+      const payment = REGISTRATION_FEE * 2n;
+      const balanceBefore = await ethers.provider.getBalance(s.owner.address);
+
+      const tx = await s.xhash
+        .connect(s.owner)
+        .batchRegisterNameWithAuthorization(auths, signatures, { value: payment });
+      const receipt = await tx.wait();
+      const gasCost = receipt!.gasUsed * receipt!.gasPrice;
+
+      expect(
+        await s.xhash
+          .connect(s.owner)
+          .batchRegisterNameWithAuthorization.staticCall(auths, signatures, { value: payment }),
+      ).to.equal(0n);
+      expect(await ethers.provider.getBalance(s.owner.address)).to.equal(
+        balanceBefore - gasCost,
+      );
+    });
+
+    it("Should revert batch for length mismatch or empty arrays", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+
+      await expect(
+        s.xhash
+          .connect(s.owner)
+          .batchRegisterNameWithAuthorization(
+            [{ recipient: s.user1.address, name: "alice", validUntil }],
+            [],
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: length mismatch");
+
+      await expect(
+        s.xhash
+          .connect(s.owner)
+          .batchRegisterNameWithAuthorization([], [], { value: 0 }),
+      ).to.be.revertedWith("XHASH: empty array");
+    });
+
+    it("Should revert batch for expired or bad authorization on eligible entries", async () => {
+      const s = await loadFixture(setup);
+      const future = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const past = BigInt((await ethers.provider.getBlock("latest"))!.timestamp - 1);
+
+      const expiredSig = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        s.user1.address,
+        "alice",
+        past,
+      );
+      await expect(
+        s.xhash
+          .connect(s.owner)
+          .batchRegisterNameWithAuthorization(
+            [{ recipient: s.user1.address, name: "alice", validUntil: past }],
+            [expiredSig],
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: authorization expired");
+
+      const badSig = await signRegisterNameAuth(
+        s.xhash,
+        s.user2,
+        s.user1.address,
+        "alice",
+        future,
+      );
+      await expect(
+        s.xhash
+          .connect(s.owner)
+          .batchRegisterNameWithAuthorization(
+            [{ recipient: s.user1.address, name: "alice", validUntil: future }],
+            [badSig],
+            { value: REGISTRATION_FEE },
+          ),
+      ).to.be.revertedWith("XHASH: bad authorization");
     });
 
     it("Should assign MAX_NUMBER for a name and then reject further registrations of that name", async () => {

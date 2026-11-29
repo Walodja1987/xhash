@@ -98,6 +98,12 @@ The next unused counter for that name is assigned permanently. Counters cannot b
 
 Smart contracts may register themselves by calling `register` from their own code. The caller always receives the XHASH — there is no sponsored registration for another address.
 
+Externally owned accounts can also register an XHASH for a contract they control via `registerNameForOwnedContract(recipient, name)`. Authorization checks `recipient.owner()`, or falls back to `recipient.getOwner()` if `owner()` reverts or is unavailable.
+
+Sponsored registrations are available via `registerNameWithAuthorization(auth, signature)`. The recipient signs an EIP-712 authorization (EOA or ERC-1271 wallet), and any caller may pay the fee to register that recipient.
+
+For bulk operations, `batchRegisterNameWithAuthorization(auths, signatures)` processes many authorizations in one transaction. Entries whose recipients are already registered are skipped and not charged.
+
 ### 4.2 Resolution
 
 An XHASH resolves to exactly one Ethereum address via a registry lookup.
@@ -233,6 +239,9 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 | Function | Description |
 |----------|-------------|
 | `register(string)` | Registers the next available XHASH for a name to `msg.sender`. |
+| `registerNameForOwnedContract(address, string)` | Registers a name for a smart contract controlled by the caller. |
+| `registerNameWithAuthorization((address,string,uint256), bytes)` | Registers a name for an authorized recipient using an EIP-712 signature. |
+| `batchRegisterNameWithAuthorization((address,string,uint256)[], bytes[])` | Batch authorized registration; skips already-registered recipients and charges only successful entries. |
 | `addressOf(string, uint64)` | Resolves a name and counter to an Ethereum address. |
 | `resolve(string)` | Resolves a canonical identifier such as `alice#1`. |
 | `nameOf(address)` | Returns the name assigned to an address. |
