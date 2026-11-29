@@ -61,18 +61,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Renouncing ownership is disabled so future fees cannot be permanently
 ///   stranded at address(0).
 ///
-/// Registration economics:
-/// - Total registration fee: 0.001 ETH
-/// - Burned through DETH contract: 0.0004 ETH
-/// - Credited to the current owner: 0.0006 ETH
+/// Of each registration fee of 0.001 ETH, 0.0004 ETH is burned via
+/// DETH (credited to the payer); the remainder (0.0006 ETH) is credited to the
+/// contract owner at registration time and stays claimable by that address.
+/// Ownership transfers do not migrate already-accrued fees.
 ///
-/// Accrued fees remain claimable by the address to which they were originally
-/// credited. Transferring ownership affects only future protocol fees.
-///
-/// If a name's counter space is exhausted (999,999 registrations of that
-/// name) further registrations of that name permanently stop. Other names
-/// remain registrable. Existing XHASHes remain valid and resolvable
-/// indefinitely.
+/// If a name's counter space is exhausted (999,999 registrations of that name),
+/// further registrations of that name permanently stop for that name.
+/// Existing XHASHes remain valid and resolvable indefinitely.
 contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
     // Types
@@ -110,10 +106,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// counter is 1.
     mapping(bytes32 nameKey => uint64 nextNumber) private _nextNumberOf;
 
-    /// @dev Pull-based protocol fees credited to current and former owners.
+    /// @dev Registration fees are credited to the contract owner address that
+    /// was owner at the time the fee was earned.
+    ///
+    /// Contract ownership transfers do not migrate already-accrued fees.
     mapping(address account => uint256 amount) private _pendingFees;
 
-    /// @dev Tracks used authorization digests to prevent replay.
+    /// @dev Used authorization digests. Prevents EIP-712 sponsorship replay.
     mapping(bytes32 digest => bool used) private _usedAuthorizations;
 
     // EIP-712 struct type hash for `RegisterNameAuth`.
@@ -139,27 +138,21 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Maximum number of characters in a name.
     uint256 public constant MAX_NAME_LENGTH = 20;
 
-    /**
-     * @notice Largest assignable counter (six decimal digits, unpadded).
-     *
-     * 999,999 registrations per name. Canonical identifiers are at most
-     * 27 characters (`20`-char name + `#` + `999999`).
-     */
+    /// @notice Largest assignable counter (six decimal digits, unpadded).
+    ///
+    /// 999,999 registrations per name. Canonical identifiers are at most
+    /// 27 characters (`20`-char name + `#` + `999999`).
     uint64 public constant MAX_NUMBER = 999_999;
 
-    /// @notice DETH contract used to burn part of each registration fee.
+    /// @notice DETH contract used to burn ETH on registration.
     address public immutable DETH;
 
     // -------------------------------------------------------------------------
     // Events
     // -------------------------------------------------------------------------
 
-    /// @notice Emitted whenever an XHASH is assigned.
-    /// @param nameKey keccak256 of the name.
-    /// @param target Address associated with the XHASH.
-    /// @param registrar Address that paid for the registration.
-    /// @param name Name component.
-    /// @param number Sequential counter assigned for that name.
+    /// @dev Emitted by `register`, `registerNameForOwnedContract`,
+    /// `registerNameWithAuthorization`, and `batchRegisterNameWithAuthorization`.
     event Registered(
         bytes32 indexed nameKey,
         address indexed target,
@@ -168,10 +161,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         uint64 number
     );
 
-    /// @notice Emitted when accumulated protocol fees are claimed.
-    /// @param account Address whose accrued balance was claimed.
-    /// @param recipient Address that received the ETH.
-    /// @param amount Amount claimed.
+    /// @dev Emitted by `claimFees` and `claimFeesToSelf`.
     event FeesClaimed(
         address indexed account,
         address indexed recipient,
@@ -182,46 +172,39 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // Constructor
     // -------------------------------------------------------------------------
 
-    /// @param initialOwner Initial owner and recipient of future protocol fees.
-    /// @param deth Address of the DETH contract used for burns.
+    /// @param initialOwner Address that will own the registry and receive the
+    /// non-burned portion of registration fees.
+    /// @param dethContract DETH contract used to burn `BURN_AMOUNT`.
     constructor(
         address initialOwner,
-        address deth
+        address dethContract
     ) EIP712("XHASH", "1") Ownable(initialOwner) {
-        require(deth != address(0), "XHASH: zero deth");
-        DETH = deth;
+        require(dethContract != address(0), "XHASH: zero DETH");
+        DETH = dethContract;
     }
 
-    /// @notice Renouncing ownership is disabled.
-    ///
-    /// Ownership exists solely to receive future protocol fees. Setting the
-    /// owner to `address(0)` would permanently strand those fees.
+    /// @dev Ownership renunciation is disabled so future registration fees
+    /// cannot be credited to address(0) and become permanently trapped.
     function renounceOwnership() public pure override {
         revert("XHASH: renounce disabled");
     }
 
     // =========================================================================
-    // State-modifying functions
+    // REGISTRATION
     // =========================================================================
 
-    /// @notice Assigns the next sequential XHASH for `name` to `msg.sender`.
+    /// @notice Registers the next sequential XHASH for `name` to `msg.sender`.
     ///
-    /// Only the caller may register, and only for itself. There is no
-    /// sponsored registration for another address.
+    /// Example: `register("alice")` assigns `alice#1` on first use of that
+    /// name. `msg.sender` pays the fee and receives any refund.
     ///
-    /// The caller chooses `name`. The contract assigns the next unused
-    /// counter for that name. The first registration of `alice` becomes
-    /// `alice#1`. The next becomes `alice#2`. A single-character name such
-    /// as `x` is valid and becomes `x#1`.
+    /// **Requirements:**
+    /// - `msg.value` must be at least `REGISTRATION_FEE`.
+    /// - `msg.sender` must not already have an XHASH.
+    /// - `name` must be valid.
+    /// - The name's counter space must not be exhausted.
     ///
-    /// Names must be 1–20 characters of `[a-z0-9-]`, must not start or end
-    /// with `-`, and must not contain consecutive hyphens (`--`).
-    ///
-    /// Overpayment is accepted and refunded.
-    ///
-    /// Fee allocation:
-    /// - 0.0004 ETH is burned through DETH and credited by DETH to `msg.sender`.
-    /// - 0.0006 ETH is credited to the current XHASH owner.
+    /// Emits `Registered`.
     ///
     /// @param name Name to register.
     /// @return number Assigned counter for `name`.
@@ -231,12 +214,23 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _register(msg.sender, name);
     }
 
-    /// @notice Assigns the next sequential XHASH for `name` to an owned smart
-    /// contract.
+    /// @notice Registers the next sequential XHASH for `name` to an owned
+    /// smart contract.
     ///
     /// Authorization is checked via `recipient.owner()` or, if that call
     /// fails, `recipient.getOwner()`. If `owner()` succeeds, its return value
     /// alone is used (including `address(0)`); `getOwner()` is not tried.
+    /// `msg.sender` pays the fee and receives any refund.
+    ///
+    /// **Requirements:**
+    /// - `recipient` must contain contract code.
+    /// - `msg.sender` must control `recipient` via `owner()` / `getOwner()`.
+    /// - `msg.value` must be at least `REGISTRATION_FEE`.
+    /// - `recipient` must not already have an XHASH.
+    /// - `name` must be valid.
+    /// - The name's counter space must not be exhausted.
+    ///
+    /// Emits `Registered`.
     ///
     /// @param recipient Smart-contract address that will receive the XHASH.
     /// @param name Name to register.
@@ -251,13 +245,27 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _register(recipient, name);
     }
 
-    /// @notice Registers `name` for `recipient` when explicitly authorized via
-    /// EIP-712 signature by `recipient`.
+    // =========================================================================
+    // AUTHORIZED REGISTRATION
+    // =========================================================================
+
+    /// @notice Registers `name` for `recipient` when authorized via EIP-712.
     ///
-    /// This allows sponsorship: the caller pays, but the signed recipient
-    /// receives the XHASH.
+    /// The signed recipient receives the XHASH; `msg.sender` pays the fee and
+    /// receives any refund. Supports EOA and EIP-1271 contract signatures.
     ///
-    /// Supports both EOA signatures and EIP-1271 contract-wallet signatures.
+    /// **Requirements:**
+    /// - `recipient` must not be the zero address.
+    /// - `block.timestamp` must be <= `validUntil`.
+    /// - The authorization digest must not already have been used.
+    /// - `signature` must be a valid EIP-712 / EIP-1271 signature by
+    ///   `recipient`.
+    /// - `msg.value` must be at least `REGISTRATION_FEE`.
+    /// - `recipient` must not already have an XHASH.
+    /// - `name` must be valid.
+    /// - The name's counter space must not be exhausted.
+    ///
+    /// Emits `Registered`.
     ///
     /// @param registerNameAuth Authorization payload (recipient, name, validity).
     /// @param signature EIP-712 signature by recipient or EIP-1271 contract signature.
@@ -290,8 +298,21 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
     /// @notice Batch version of `registerNameWithAuthorization`.
     ///
-    /// Entries where the recipient is already registered are skipped and not
-    /// charged. All other validation/auth checks are enforced.
+    /// Entries whose recipient is already registered, or whose authorization
+    /// digest was already consumed, are skipped and not charged. `msg.sender`
+    /// pays for successful registrations only and receives any refund.
+    ///
+    /// **Requirements:**
+    /// - `registerNameAuths` and `signatures` must have equal non-zero length.
+    /// - For each eligible entry (not skipped):
+    ///   - `recipient` must not be the zero address.
+    ///   - `name` must be valid.
+    ///   - `block.timestamp` must be <= `validUntil`.
+    ///   - `signature` must be valid for `recipient`.
+    ///   - The name's counter space must not be exhausted.
+    /// - `msg.value` must cover `REGISTRATION_FEE * successfulCount`.
+    ///
+    /// Emits `Registered` for each successful registration.
     ///
     /// @param registerNameAuths Array of authorization payloads.
     /// @param signatures Array of signatures matching `registerNameAuths`.
@@ -361,8 +382,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return 0;
     }
 
-    /// @dev Shared registration body used by self-registration and
-    /// owned-contract registration.
+    /// @dev Shared body for `register` and `registerNameForOwnedContract`.
+    /// Validates payment, assigns the name, then settles burn/owner fee/refund.
     function _register(
         address target,
         string calldata name
@@ -373,7 +394,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @dev Assigns the next counter of `name` to `target` and emits
-    /// `Registered`.
+    /// `Registered`. Used by self, owned-contract, and authorized registration.
     function _assignName(
         address target,
         string calldata name
@@ -399,10 +420,18 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         emit Registered(nameKey, target, msg.sender, name, number);
     }
 
-    /// @notice Claims all fees accrued to `msg.sender` and sends them to
+    // =========================================================================
+    // FEE CLAIMING
+    // =========================================================================
+
+    /// @notice Claims all fees accumulated by `msg.sender` and sends them to
     /// `recipient`.
     ///
-    /// Ownership transfers do not migrate already-accrued balances.
+    /// **Requirements:**
+    /// - `recipient` must not be the zero address.
+    /// - `msg.sender` must have a non-zero pending fee balance.
+    ///
+    /// Emits `FeesClaimed`.
     ///
     /// @param recipient Address that will receive the claimed ETH.
     function claimFees(address recipient) external nonReentrant {
@@ -411,13 +440,18 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         _claimFees(recipient);
     }
 
-    /// @notice Claims all fees accrued to `msg.sender`.
+    /// @notice Claims all fees accumulated by `msg.sender` and sends them to
+    /// `msg.sender`.
+    ///
+    /// Requires `msg.sender` to have a non-zero pending fee balance.
+    ///
+    /// Emits `FeesClaimed`.
     function claimFeesToSelf() external nonReentrant {
         _claimFees(msg.sender);
     }
 
     // =========================================================================
-    // Registry views
+    // REGISTRY VIEWS
     // =========================================================================
 
     /// @notice Returns the address associated with a name and counter.
@@ -595,7 +629,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     // =========================================================================
-    // XHASH formatting
+    // FORMATTING AND PARSING
     // =========================================================================
 
     /// @notice Returns the canonical XHASH for a registered address.
@@ -692,11 +726,12 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     // =========================================================================
-    // Internal payment functions
+    // INTERNAL HELPERS
     // =========================================================================
 
-    /// @dev Burns part of the registration fee, credits the protocol fee,
-    /// and refunds any excess payment.
+    /// @dev Burns the proportional DETH share, credits the owner fee, and
+    /// refunds any excess ETH to `msg.sender`. Used by single and batch
+    /// registration paths.
     function _processETHPayment(uint256 requiredAmount) private {
         uint256 burnAmount = (requiredAmount * BURN_AMOUNT) / REGISTRATION_FEE;
         uint256 ownerFee = requiredAmount - burnAmount;
@@ -704,10 +739,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         // DETH credits the caller that funded the registration.
         IDETH(DETH).burn{value: burnAmount}(msg.sender);
 
-        /*
-         * Credit the owner at registration time. A later ownership transfer
-         * does not migrate this already-accrued balance.
-         */
+        // Credit the owner at registration time. Ownership transfers do not
+        // migrate this already-accrued balance.
         _pendingFees[owner()] += ownerFee;
 
         uint256 excess = msg.value - requiredAmount;
@@ -718,7 +751,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         }
     }
 
-    /// @dev Claims all fees accrued to msg.sender.
+    /// @dev Claims all pending fees belonging to `msg.sender`.
+    /// @param recipient Address that will receive the claimed fees.
     function _claimFees(address recipient) private {
         uint256 amount = _pendingFees[msg.sender];
 
@@ -732,10 +766,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         emit FeesClaimed(msg.sender, recipient, amount);
     }
 
-    // =========================================================================
-    // Internal formatting and validation functions
-    // =========================================================================
-
     /// @dev Rejects zero and values above MAX_NUMBER.
     function _validateNumber(uint64 number) private pure {
         require(
@@ -744,7 +774,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         );
     }
 
-    /// @dev Validates a name using the same charset and hyphen rules as XNS.
+    /// @dev Shared name charset / hyphen check used by registration and
+    /// formatting helpers.
     ///
     /// A valid name:
     /// - has length between MIN_NAME_LENGTH and MAX_NAME_LENGTH inclusive;
@@ -785,8 +816,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return true;
     }
 
-    /// @dev Returns whether `caller` controls `target` via `owner()` or
-    /// `getOwner()`.
+    /// @dev Used by `registerNameForOwnedContract`.
     ///
     /// If `owner()` succeeds, its return value is authoritative (including
     /// `address(0)`). `getOwner()` is only tried when `owner()` reverts or is
@@ -803,7 +833,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return false;
     }
 
-    /// @dev Helper function to return hash of `RegisterNameAuth` details.
+    /// @dev Struct hash for EIP-712 `RegisterNameAuth` digests.
     function _getRegisterNameAuthHash(
         RegisterNameAuth calldata registerNameAuth
     ) private pure returns (bytes32 registerNameAuthHash) {
@@ -817,7 +847,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         );
     }
 
-    /// @dev Formats an already-validated name and a validated counter.
+    /// @dev Formats an already-validated name and validated counter.
     function _format(
         bytes memory nameBytes,
         uint64 number

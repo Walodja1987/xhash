@@ -45,16 +45,13 @@ Core properties:
 - Renouncing ownership is disabled so future fees cannot be permanently
   stranded at address(0).
 
-Registration economics:
-- Total registration fee: 0.001 ETH
-- Burned through DETH contract: 0.0004 ETH
-- Credited to the current owner: 0.0006 ETH
+Of each registration fee (`REGISTRATION_FEE`), `BURN_AMOUNT` is burned via
+DETH (credited to the payer); the remainder is credited to the contract
+owner at registration time and stays claimable by that address.
+Ownership transfers do not migrate already-accrued fees.
 
-Accrued fees remain claimable by the address to which they were originally
-credited. Transferring ownership affects only future protocol fees.
-
-If a name's counter space is exhausted (999,999 registrations of that
-name) further registrations of that name permanently stop. Other names
+If a name's counter space is exhausted (`MAX_NUMBER` registrations of that
+name), further registrations of that name permanently stop. Other names
 remain registrable. Existing XHASHes remain valid and resolvable
 indefinitely.
 
@@ -68,39 +65,32 @@ indefinitely.
 ### renounceOwnership
 
 
-Renouncing ownership is disabled.
 
-Ownership exists solely to receive future protocol fees. Setting the
-owner to `address(0)` would permanently strand those fees.
 
 ```solidity
 function renounceOwnership() public pure
 ```
 
+_Ownership renunciation is disabled so future registration fees
+cannot be credited to address(0) and become permanently trapped._
 
 
 
 ### register
 
 
-Assigns the next sequential XHASH for `name` to `msg.sender`.
+Registers the next sequential XHASH for `name` to `msg.sender`.
 
-Only the caller may register, and only for itself. There is no
-sponsored registration for another address.
+Example: `register("alice")` assigns `alice#1` on first use of that
+name. `msg.sender` pays the fee and receives any refund.
 
-The caller chooses `name`. The contract assigns the next unused
-counter for that name. The first registration of `alice` becomes
-`alice#1`. The next becomes `alice#2`. A single-character name such
-as `x` is valid and becomes `x#1`.
+**Requirements:**
+- `msg.value` must be at least `REGISTRATION_FEE`.
+- `msg.sender` must not already have an XHASH.
+- `name` must be valid.
+- The name's counter space must not be exhausted.
 
-Names must be 1–20 characters of `[a-z0-9-]`, must not start or end
-with `-`, and must not contain consecutive hyphens (`--`).
-
-Overpayment is accepted and refunded.
-
-Fee allocation:
-- 0.0004 ETH is burned through DETH and credited by DETH to `msg.sender`.
-- 0.0006 ETH is credited to the current XHASH owner.
+Emits `Registered`.
 
 ```solidity
 function register(string name) external payable returns (uint64 number)
@@ -122,12 +112,23 @@ function register(string name) external payable returns (uint64 number)
 ### registerNameForOwnedContract
 
 
-Assigns the next sequential XHASH for `name` to an owned smart
-contract.
+Registers the next sequential XHASH for `name` to an owned
+smart contract.
 
 Authorization is checked via `recipient.owner()` or, if that call
 fails, `recipient.getOwner()`. If `owner()` succeeds, its return value
 alone is used (including `address(0)`); `getOwner()` is not tried.
+`msg.sender` pays the fee and receives any refund.
+
+**Requirements:**
+- `recipient` must contain contract code.
+- `msg.sender` must control `recipient` via `owner()` / `getOwner()`.
+- `msg.value` must be at least `REGISTRATION_FEE`.
+- `recipient` must not already have an XHASH.
+- `name` must be valid.
+- The name's counter space must not be exhausted.
+
+Emits `Registered`.
 
 ```solidity
 function registerNameForOwnedContract(address recipient, string name) external payable returns (uint64 number)
@@ -150,13 +151,23 @@ function registerNameForOwnedContract(address recipient, string name) external p
 ### registerNameWithAuthorization
 
 
-Registers `name` for `recipient` when explicitly authorized via
-EIP-712 signature by `recipient`.
+Registers `name` for `recipient` when authorized via EIP-712.
 
-This allows sponsorship: the caller pays, but the signed recipient
-receives the XHASH.
+The signed recipient receives the XHASH; `msg.sender` pays the fee and
+receives any refund. Supports EOA and EIP-1271 contract signatures.
 
-Supports both EOA signatures and EIP-1271 contract-wallet signatures.
+**Requirements:**
+- `recipient` must not be the zero address.
+- `block.timestamp` must be <= `validUntil`.
+- The authorization digest must not already have been used.
+- `signature` must be a valid EIP-712 / EIP-1271 signature by
+  `recipient`.
+- `msg.value` must be at least `REGISTRATION_FEE`.
+- `recipient` must not already have an XHASH.
+- `name` must be valid.
+- The name's counter space must not be exhausted.
+
+Emits `Registered`.
 
 ```solidity
 function registerNameWithAuthorization(struct XHASH.RegisterNameAuth registerNameAuth, bytes signature) external payable returns (uint64 number)
@@ -181,8 +192,21 @@ function registerNameWithAuthorization(struct XHASH.RegisterNameAuth registerNam
 
 Batch version of `registerNameWithAuthorization`.
 
-Entries where the recipient is already registered are skipped and not
-charged. All other validation/auth checks are enforced.
+Entries whose recipient is already registered, or whose authorization
+digest was already consumed, are skipped and not charged. `msg.sender`
+pays for successful registrations only and receives any refund.
+
+**Requirements:**
+- `registerNameAuths` and `signatures` must have equal non-zero length.
+- For each eligible entry (not skipped):
+  - `recipient` must not be the zero address.
+  - `name` must be valid.
+  - `block.timestamp` must be <= `validUntil`.
+  - `signature` must be valid for `recipient`.
+  - The name's counter space must not be exhausted.
+- `msg.value` must cover `REGISTRATION_FEE * successfulCount`.
+
+Emits `Registered` for each successful registration.
 
 ```solidity
 function batchRegisterNameWithAuthorization(struct XHASH.RegisterNameAuth[] registerNameAuths, bytes[] signatures) external payable returns (uint256 successfulCount)
@@ -205,10 +229,14 @@ function batchRegisterNameWithAuthorization(struct XHASH.RegisterNameAuth[] regi
 ### claimFees
 
 
-Claims all fees accrued to `msg.sender` and sends them to
+Claims all fees accumulated by `msg.sender` and sends them to
 `recipient`.
 
-Ownership transfers do not migrate already-accrued balances.
+**Requirements:**
+- `recipient` must not be the zero address.
+- `msg.sender` must have a non-zero pending fee balance.
+
+Emits `FeesClaimed`.
 
 ```solidity
 function claimFees(address recipient) external
@@ -225,7 +253,12 @@ function claimFees(address recipient) external
 ### claimFeesToSelf
 
 
-Claims all fees accrued to `msg.sender`.
+Claims all fees accumulated by `msg.sender` and sends them to
+`msg.sender`.
+
+Requires `msg.sender` to have a non-zero pending fee balance.
+
+Emits `FeesClaimed`.
 
 ```solidity
 function claimFeesToSelf() external
@@ -616,42 +649,29 @@ function nameKeyOf(string name) external pure returns (bytes32 nameKey)
 ### Registered
 
 
-Emitted whenever an XHASH is assigned.
+
 
 ```solidity
 event Registered(bytes32 nameKey, address target, address registrar, string name, uint64 number)
 ```
 
+_Emitted by `register`, `registerNameForOwnedContract`,
+`registerNameWithAuthorization`, and `batchRegisterNameWithAuthorization`._
 
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| nameKey | bytes32 | keccak256 of the name. |
-| target | address | Address associated with the XHASH. |
-| registrar | address | Address that paid for the registration. |
-| name | string | Name component. |
-| number | uint64 | Sequential counter assigned for that name. |
 
 
 
 ### FeesClaimed
 
 
-Emitted when accumulated protocol fees are claimed.
+
 
 ```solidity
 event FeesClaimed(address account, address recipient, uint256 amount)
 ```
 
+_Emitted by `claimFees` and `claimFeesToSelf`._
 
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| account | address | Address whose accrued balance was claimed. |
-| recipient | address | Address that received the ETH. |
-| amount | uint256 | Amount claimed. |
 
 
 
@@ -744,7 +764,7 @@ uint64 MAX_NUMBER
 ### DETH
 
 
-DETH contract used to burn part of each registration fee.
+DETH contract used to burn ETH on registration.
 
 ```solidity
 address DETH

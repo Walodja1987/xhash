@@ -133,7 +133,7 @@ describe("XHASH", function () {
 
       await expect(
         XHASHFactory.deploy(owner.address, ethers.ZeroAddress),
-      ).to.be.revertedWith("XHASH: zero deth");
+      ).to.be.revertedWith("XHASH: zero DETH");
     });
   });
 
