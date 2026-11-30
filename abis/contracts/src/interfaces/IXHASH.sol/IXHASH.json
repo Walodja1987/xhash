@@ -1,7 +1,7 @@
 [
   "event FeesClaimed(address indexed,address indexed,uint256)",
   "event Registered(bytes32 indexed,address indexed,address indexed,string,uint64)",
-  "function addressOf(string,uint64) view returns (address)",
+  "function addressOf(string) view returns (address)",
   "function batchRegisterNameWithAuthorization(tuple(address,string,uint256)[],bytes[]) payable returns (uint256)",
   "function claimFees(address)",
   "function claimFeesToSelf()",
@@ -20,6 +20,5 @@
   "function registerNameForOwnedContract(address,string) payable returns (uint64)",
   "function registerNameWithAuthorization(tuple(address,string,uint256),bytes) payable returns (uint64)",
   "function registrationOpen(string) view returns (bool)",
-  "function resolve(string) view returns (address)",
   "function xhashOf(address) view returns (string)"
 ]

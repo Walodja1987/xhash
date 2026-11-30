@@ -125,12 +125,10 @@ Typical application flow:
 
 1. Parse the identifier with `parse("alice#1")`, or split on `#` locally.
 2. Validate the name (see [Name Rules](#5-name-rules)).
-3. Resolve with `addressOf(name, number)` or `resolve("alice#1")`:
+3. Resolve the canonical identifier with `addressOf`:
 
 ```solidity
-address target = xhash.resolve("alice#1");
-// or
-address target = xhash.addressOf("alice", 1);
+address target = xhash.addressOf("alice#1");
 ```
 
 If the result is `address(0)`, the XHASH is unregistered or invalid. **Applications must not act on that result to prevent loss of funds.**
@@ -196,8 +194,8 @@ Ownership transfers do not migrate previously accrued fees. Any fees accumulated
 
 ## 7. Integration Guide
 
-XHASH needs only two lookups:
-* `resolve` / `addressOf` (XHASH → address)
+XHASH needs only two lookup directions:
+* `addressOf` (XHASH → address)
 * `xhashOf` / `recordOf` (address → XHASH)
 
 See [Resolution](#42-resolution) for the flow and [API](#9-api) for the full surface.
@@ -238,8 +236,7 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 | `registerNameForOwnedContract(address, string)` | Registers a name for a smart contract controlled by the caller. |
 | `registerNameWithAuthorization((address,string,uint256), bytes)` | Registers a name for an authorized recipient using an EIP-712 signature. |
 | `batchRegisterNameWithAuthorization((address,string,uint256)[], bytes[])` | Batch authorized registration; skips already-registered recipients and charges only successful entries. |
-| `addressOf(string, uint64)` | Resolves a name and counter to an Ethereum address. |
-| `resolve(string)` | Resolves a canonical identifier such as `alice#1`. |
+| `addressOf(string)` | Resolves a canonical identifier such as `alice#1`. |
 | `nameOf(address)` | Returns the name assigned to an address. |
 | `numberOf(address)` | Returns the counter assigned to an address. |
 | `recordOf(address)` | Returns the name and counter assigned to an address. |

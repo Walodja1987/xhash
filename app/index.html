@@ -1024,7 +1024,7 @@
             XHASH is a simple on-chain registry. Resolve <code>alice#34</code> to its
             associated Ethereum address with a single read call.
           </p>
-          <pre class="devSnippet" aria-label="Example resolve call"><code>const address = await xhash.resolve(<span class="str">"alice#34"</span>);</code></pre>
+          <pre class="devSnippet" aria-label="Example address lookup"><code>const address = await xhash.addressOf(<span class="str">"alice#34"</span>);</code></pre>
           <a
             class="btn outline"
             href="https://github.com/Walodja1987/xhash/blob/main/docs/API.md"
@@ -1145,7 +1145,7 @@
         "function isValidName(string) pure returns (bool)",
         "function nextNumberOf(string) view returns (uint64)",
         "function xhashOf(address) view returns (string)",
-        "function resolve(string) view returns (address)",
+        "function addressOf(string) view returns (address)",
         "function recordOf(address) view returns (string name, uint64 number)",
         "function nameOf(address) view returns (string)",
         "function numberOf(address) view returns (uint64)",
@@ -2043,7 +2043,7 @@
               });
             } else {
               const canonical = m[1] + "#" + m[2];
-              const target = await c.resolve(canonical);
+              const target = await c.addressOf(canonical);
               if (isZeroAddress(target)) {
                 setLookup("err", (el) => {
                   el.textContent = "Not found: " + canonical + " isn't registered on " + chainLabel(chainId) + ".";

@@ -40,10 +40,8 @@ interface IXHASH {
     function claimFeesToSelf() external;
 
     function addressOf(
-        string calldata name,
-        uint64 number
+        string calldata xhash
     ) external view returns (address target);
-    function resolve(string calldata xhash) external view returns (address target);
     function nameOf(address target) external view returns (string memory name);
     function numberOf(address target) external view returns (uint64 number);
     function recordOf(

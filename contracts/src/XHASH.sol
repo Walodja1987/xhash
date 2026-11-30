@@ -59,7 +59,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - The owner controls only the receipt of future protocol fees.
 /// - Contract ownership transfers use OpenZeppelin's two-step process.
 /// - Renouncing ownership is disabled so future fees cannot be permanently
-///   stranded at address(0).
+///   stranded at `address(0)`.
 ///
 /// Of each registration fee of 0.001 ETH, 0.0002 ETH is burned via
 /// DETH (credited to the payer); the remainder (0.0008 ETH) is credited to the
@@ -184,7 +184,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @dev Ownership renunciation is disabled so future registration fees
-    /// cannot be credited to address(0) and become permanently trapped.
+    /// cannot be credited to `address(0)` and become permanently trapped.
     function renounceOwnership() public pure override {
         revert("XHASH: renounce disabled");
     }
@@ -204,7 +204,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `name` must be valid.
     /// - The name's counter space must not be exhausted.
     ///
-    /// Emits `Registered`.
+    /// Emits `Registered` event.
     ///
     /// @param name Name to register.
     /// @return number Assigned counter for `name`.
@@ -230,7 +230,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `name` must be valid.
     /// - The name's counter space must not be exhausted.
     ///
-    /// Emits `Registered`.
+    /// Emits `Registered` event.
     ///
     /// @param recipient Smart-contract address that will receive the XHASH.
     /// @param name Name to register.
@@ -265,7 +265,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `name` must be valid.
     /// - The name's counter space must not be exhausted.
     ///
-    /// Emits `Registered`.
+    /// Emits `Registered` event.
     ///
     /// @param registerNameAuth Authorization payload (recipient, name, validity).
     /// @param signature EIP-712 signature by recipient or EIP-1271 contract signature.
@@ -312,7 +312,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ///   - The name's counter space must not be exhausted.
     /// - `msg.value` must cover `REGISTRATION_FEE * successfulCount`.
     ///
-    /// Emits `Registered` for each successful registration.
+    /// Emits `Registered` event for each successful registration.
     ///
     /// @param registerNameAuths Array of authorization payloads.
     /// @param signatures Array of signatures matching `registerNameAuths`.
@@ -443,7 +443,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `recipient` must not be the zero address.
     /// - `msg.sender` must have a non-zero pending fee balance.
     ///
-    /// Emits `FeesClaimed`.
+    /// Emits `FeesClaimed` event.
     ///
     /// @param recipient Address that will receive the claimed ETH.
     function claimFees(address recipient) external nonReentrant {
@@ -457,43 +457,37 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ///
     /// Requires `msg.sender` to have a non-zero pending fee balance.
     ///
-    /// Emits `FeesClaimed`.
+    /// Emits `FeesClaimed` event.
     function claimFeesToSelf() external nonReentrant {
         _claimFees(msg.sender);
+    }
+
+    /// @dev Claims all pending fees belonging to `msg.sender`.
+    /// @param recipient Address that will receive the claimed fees.
+    function _claimFees(address recipient) private {
+        uint256 amount = _pendingFees[msg.sender];
+
+        require(amount > 0, "XHASH: no fees to claim");
+
+        _pendingFees[msg.sender] = 0;
+
+        (bool success, ) = recipient.call{value: amount}("");
+        require(success, "XHASH: fee transfer failed");
+
+        emit FeesClaimed(msg.sender, recipient, amount);
     }
 
     // =========================================================================
     // REGISTRY VIEWS
     // =========================================================================
 
-    /// @notice Returns the address associated with a name and counter.
-    ///
-    /// Returns `address(0)` when there is no registration for that pair.
-    /// That includes invalid names, counter zero, and values outside the
-    /// valid range, which are never assigned. `address(0)` itself is
-    /// unassignable, so this return value is never a real mapping.
-    ///
-    /// @param name Name component.
-    /// @param number Counter component.
-    /// @return target Permanently associated address, or address(0).
-    function addressOf(
-        string calldata name,
-        uint64 number
-    ) external view returns (address target) {
-        if (!_isValidName(name)) {
-            return address(0);
-        }
-
-        return _addressOf[keccak256(bytes(name))][number];
-    }
-
     /// @notice Returns the address associated with a canonical XHASH string.
     ///
     /// Returns `address(0)` when the string is malformed or unregistered.
     ///
     /// @param xhash Canonical identifier such as `alice#1`.
-    /// @return target Permanently associated address, or address(0).
-    function resolve(
+    /// @return target Associated address, or `address(0)`.
+    function addressOf(
         string calldata xhash
     ) external view returns (address target) {
         (
@@ -770,21 +764,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             (bool success, ) = msg.sender.call{value: excess}("");
             require(success, "XHASH: refund failed");
         }
-    }
-
-    /// @dev Claims all pending fees belonging to `msg.sender`.
-    /// @param recipient Address that will receive the claimed fees.
-    function _claimFees(address recipient) private {
-        uint256 amount = _pendingFees[msg.sender];
-
-        require(amount > 0, "XHASH: no fees to claim");
-
-        _pendingFees[msg.sender] = 0;
-
-        (bool success, ) = recipient.call{value: amount}("");
-        require(success, "XHASH: fee transfer failed");
-
-        emit FeesClaimed(msg.sender, recipient, amount);
     }
 
     /// @dev Rejects zero and values above MAX_NUMBER.

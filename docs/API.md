@@ -269,40 +269,12 @@ function claimFeesToSelf() external
 ### addressOf
 
 
-Returns the address associated with a name and counter.
-
-Returns `address(0)` when there is no registration for that pair.
-That includes invalid names, counter zero, and values outside the
-valid range, which are never assigned. `address(0)` itself is
-unassignable, so this return value is never a real mapping.
-
-```solidity
-function addressOf(string name, uint64 number) external view returns (address target)
-```
-
-
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| name | string | Name component. |
-| number | uint64 | Counter component. |
-
-#### Return Values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| target | address | Permanently associated address, or address(0). |
-
-### resolve
-
-
 Returns the address associated with a canonical XHASH string.
 
 Returns `address(0)` when the string is malformed or unregistered.
 
 ```solidity
-function resolve(string xhash) external view returns (address target)
+function addressOf(string xhash) external view returns (address target)
 ```
 
 

@@ -1,5 +1,5 @@
 /**
- * Script to resolve a name and counter to an Ethereum address
+ * Script to resolve a canonical XHASH string such as alice#1
  *
  * USAGE:
  * `npx hardhat run scripts/examples/addressOf.ts --network <network_name>`
@@ -17,8 +17,7 @@ const RED = "\x1b[31m";
                             USER INPUTS
 //////////////////////////////////////////////////////////////*/
 
-const name = "alice";
-const number = 1n;
+const identifier = "alice#1";
 
 async function main() {
   const networkName = hre.network.name;
@@ -30,15 +29,14 @@ async function main() {
   }
 
   const xhash = await hre.ethers.getContractAt("XHASH", contractAddress);
-  const target = await xhash.addressOf(name, number);
+  const target = await xhash.addressOf(identifier);
 
   console.log(`\nNetwork: ${GREEN}${networkName}${RESET}`);
   console.log(`XHASH contract: ${GREEN}${contractAddress}${RESET}`);
-  console.log(`Name: ${GREEN}${name}${RESET}`);
-  console.log(`Number: ${GREEN}${number}${RESET}`);
+  console.log(`XHASH: ${GREEN}${identifier}${RESET}`);
 
   if (target === hre.ethers.ZeroAddress) {
-    console.log(`Address: ${YELLOW}unregistered${RESET}\n`);
+    console.log(`Address: ${YELLOW}unregistered or invalid${RESET}\n`);
   } else {
     console.log(`Address: ${GREEN}${target}${RESET}\n`);
   }

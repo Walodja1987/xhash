@@ -157,7 +157,7 @@ describe("XHASH", function () {
 
       expect(await s.xhash.numberOf(s.user1.address)).to.equal(1n);
       expect(await s.xhash.nameOf(s.user1.address)).to.equal("alice");
-      expect(await s.xhash.addressOf("alice", 1n)).to.equal(s.user1.address);
+      expect(await s.xhash.addressOf("alice#1")).to.equal(s.user1.address);
       expect(await s.xhash.isRegistered(s.user1.address)).to.equal(true);
       expect(await s.xhash.nextNumberOf("alice")).to.equal(2n);
       expect(await s.xhash.xhashOf(s.user1.address)).to.equal("alice#1");
@@ -699,10 +699,9 @@ describe("XHASH", function () {
     it("Should return zero / false / empty for unregistered lookups", async () => {
       const s = await loadFixture(setup);
 
-      expect(await s.xhash.addressOf("alice", 0n)).to.equal(ethers.ZeroAddress);
-      expect(await s.xhash.addressOf("alice", 1n)).to.equal(ethers.ZeroAddress);
-      expect(await s.xhash.addressOf("Alice", 1n)).to.equal(ethers.ZeroAddress);
-      expect(await s.xhash.resolve("alice#1")).to.equal(ethers.ZeroAddress);
+      expect(await s.xhash.addressOf("alice#0")).to.equal(ethers.ZeroAddress);
+      expect(await s.xhash.addressOf("alice#1")).to.equal(ethers.ZeroAddress);
+      expect(await s.xhash.addressOf("Alice#1")).to.equal(ethers.ZeroAddress);
       expect(await s.xhash.numberOf(s.user1.address)).to.equal(0n);
       expect(await s.xhash.nameOf(s.user1.address)).to.equal("");
       expect(await s.xhash.isRegistered(s.user1.address)).to.equal(false);
@@ -723,7 +722,7 @@ describe("XHASH", function () {
       const record = await s.xhash.recordOf(s.user1.address);
       expect(record.name).to.equal("alice");
       expect(record.number).to.equal(1n);
-      expect(await s.xhash.resolve("alice#1")).to.equal(s.user1.address);
+      expect(await s.xhash.addressOf("alice#1")).to.equal(s.user1.address);
     });
   });
 

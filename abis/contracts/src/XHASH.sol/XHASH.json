@@ -18,7 +18,7 @@
   "function OWNER_FEE() view returns (uint256)",
   "function REGISTRATION_FEE() view returns (uint256)",
   "function acceptOwnership()",
-  "function addressOf(string,uint64) view returns (address)",
+  "function addressOf(string) view returns (address)",
   "function batchRegisterNameWithAuthorization(tuple(address,string,uint256)[],bytes[]) payable returns (uint256)",
   "function claimFees(address)",
   "function claimFeesToSelf()",
@@ -41,7 +41,6 @@
   "function registerNameWithAuthorization(tuple(address,string,uint256),bytes) payable returns (uint64)",
   "function registrationOpen(string) view returns (bool)",
   "function renounceOwnership() pure",
-  "function resolve(string) view returns (address)",
   "function transferOwnership(address)",
   "function xhashOf(address) view returns (string)"
 ]
