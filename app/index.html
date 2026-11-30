@@ -248,12 +248,13 @@
         width: 100%;
         max-width: 72rem;
         margin: 0 auto;
-        padding: 5.5rem 1.25rem 5rem;
+        /* Top-align so tab height changes expand the card downward only. */
+        padding: clamp(3.5rem, 12vh, 7rem) 1.25rem 5rem;
         text-align: center;
         flex: 1;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
       }
       h1 {
         margin: 0 auto;

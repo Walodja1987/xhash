@@ -57,14 +57,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Registrants cannot select their counter.
 /// - The zero address is unassignable because it is the unregistered-address sentinel.
 /// - The owner controls only the receipt of future protocol fees.
-/// - Ownership transfers use OpenZeppelin's two-step process.
+/// - Contract ownership transfers use OpenZeppelin's two-step process.
 /// - Renouncing ownership is disabled so future fees cannot be permanently
 ///   stranded at address(0).
 ///
 /// Of each registration fee of 0.001 ETH, 0.0002 ETH is burned via
 /// DETH (credited to the payer); the remainder (0.0008 ETH) is credited to the
 /// contract owner at registration time and stays claimable by that address.
-/// Ownership transfers do not migrate already-accrued fees.
+/// Contract ownership transfers do not migrate already-accrued fees.
 ///
 /// If a name's counter space is exhausted (`type(uint64).max` registrations of
 /// that name), further registrations of that name permanently stop for that
