@@ -6,8 +6,8 @@ import { Contract } from "ethers";
 
 describe("XHASH", function () {
   const REGISTRATION_FEE = ethers.parseEther("0.001");
-  const BURN_AMOUNT = ethers.parseEther("0.0004");
-  const OWNER_FEE = ethers.parseEther("0.0006");
+  const BURN_AMOUNT = ethers.parseEther("0.0002");
+  const OWNER_FEE = ethers.parseEther("0.0008");
   const MAX_NUMBER = 2n ** 64n - 1n;
 
   interface SetupOutput {

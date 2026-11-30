@@ -185,8 +185,8 @@ The registration fee is distributed as follows:
 
 | Recipient | Amount |
 |-----------|--------|
-| Burned through [DETH](https://github.com/Walodja1987/deth) | 0.0004 ETH / 40% |
-| XHASH protocol owner | 0.0006 ETH / 60% |
+| Burned through [DETH](https://github.com/Walodja1987/deth) | 0.0002 ETH / 20% |
+| XHASH protocol owner | 0.0008 ETH / 80% |
 
 The burned portion is sent to the DETH contract, permanently removing the corresponding ETH from circulation while crediting the payer with DETH according to the DETH protocol.
 

@@ -36,7 +36,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///
 ///     alice#1
 ///     x#2
-///     alice-bob#1
+///     alice-bob#53
 ///
 /// Registering `alice` assigns `alice#1`. The next registration of `alice`
 /// assigns `alice#2`, and so on. Registrants choose the name but cannot
@@ -51,7 +51,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// Core properties:
 /// - Every valid XHASH maps to exactly one nonzero Ethereum address.
 /// - Every address can receive at most one XHASH.
-/// - Callers may register for themselves, or for owned smart contracts.
+/// - Callers may register for themselves or for owned smart contracts.
 /// - Registrations are permanent, immutable, and non-transferable.
 /// - Counters are allocated sequentially per name, starting at 1.
 /// - Registrants cannot select their counter.
@@ -61,8 +61,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Renouncing ownership is disabled so future fees cannot be permanently
 ///   stranded at address(0).
 ///
-/// Of each registration fee of 0.001 ETH, 0.0004 ETH is burned via
-/// DETH (credited to the payer); the remainder (0.0006 ETH) is credited to the
+/// Of each registration fee of 0.001 ETH, 0.0002 ETH is burned via
+/// DETH (credited to the payer); the remainder (0.0008 ETH) is credited to the
 /// contract owner at registration time and stays claimable by that address.
 /// Ownership transfers do not migrate already-accrued fees.
 ///
@@ -126,11 +126,11 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Total ETH required for one registration.
     uint256 public constant REGISTRATION_FEE = 0.001 ether;
 
-    /// @notice Portion of each registration fee burned through DETH.
-    uint256 public constant BURN_AMOUNT = 0.0004 ether;
+    /// @notice Portion of each registration fee burned through DETH (20%).
+    uint256 public constant BURN_AMOUNT = 0.0002 ether;
 
-    /// @notice Portion of each registration fee credited to the owner.
-    uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0006 ETH
+    /// @notice Portion of each registration fee credited to the owner (80%).
+    uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0008 ETH
 
     /// @notice Minimum number of characters in a name.
     uint256 public constant MIN_NAME_LENGTH = 1;
