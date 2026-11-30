@@ -146,15 +146,11 @@ bool ok = xhash.isRegistered(target);
 
 ### 4.3 Counter Space
 
-Each name has an independent counter space of up to **999,999** registrations.
+Each name has an independent counter space of up to **`type(uint64).max`** registrations (`18,446,744,073,709,551,615`). There is no artificial 6-digit cap.
 
-Counters are unpadded decimal digits (1–6 characters after `#`). A canonical XHASH is at most **27 characters** (20-character name + `#` + `999999`), shorter than a 42-character Ethereum address.
+Counters are unpadded decimal digits. The first registration of a name receives counter 1.
 
-The first registration of a name receives counter 1.
-
-The final possible registration of that name receives counter 999,999.
-
-If a name's counter space is exhausted, further registrations of that name permanently stop. Other names remain registrable.
+If a name's counter space is exhausted, further registrations of that name permanently stop. Other names remain registrable. Exhaustion is practically unreachable at the registration fee.
 
 Existing XHASHes continue to function indefinitely.
 
@@ -206,7 +202,7 @@ XHASH needs only two lookups:
 
 See [Resolution](#42-resolution) for the flow and [API](#9-api) for the full surface.
 
-**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the counter (`alice#01` is invalid). Counters are at most six digits (`999999`).
+**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the counter (`alice#01` is invalid). Counters are unpadded decimals in `(0, type(uint64).max]`.
 
 ## 8. Contract Ownership
 

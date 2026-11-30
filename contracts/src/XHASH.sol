@@ -66,9 +66,9 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// contract owner at registration time and stays claimable by that address.
 /// Ownership transfers do not migrate already-accrued fees.
 ///
-/// If a name's counter space is exhausted (999,999 registrations of that name),
-/// further registrations of that name permanently stop for that name.
-/// Existing XHASHes remain valid and resolvable indefinitely.
+/// If a name's counter space is exhausted (`type(uint64).max` registrations of
+/// that name), further registrations of that name permanently stop for that
+/// name. Existing XHASHes remain valid and resolvable indefinitely.
 contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // -------------------------------------------------------------------------
     // Types
@@ -138,11 +138,11 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Maximum number of characters in a name.
     uint256 public constant MAX_NAME_LENGTH = 20;
 
-    /// @notice Largest assignable counter (six decimal digits, unpadded).
+    /// @notice Largest assignable counter (`type(uint64).max`).
     ///
-    /// 999,999 registrations per name. Canonical identifiers are at most
-    /// 27 characters (`20`-char name + `#` + `999999`).
-    uint64 public constant MAX_NUMBER = 999_999;
+    /// Counters are unpadded decimals with no artificial digit-length cap.
+    /// Exhaustion of a name is practically unreachable at the registration fee.
+    uint64 public constant MAX_NUMBER = type(uint64).max;
 
     /// @notice DETH contract used to burn ETH on registration.
     address public immutable DETH;
@@ -408,13 +408,25 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             number = 1;
         }
 
-        require(number <= MAX_NUMBER, "XHASH: number space exhausted");
+        // After `MAX_NUMBER` is assigned, `_nextNumberOf` stays at `MAX_NUMBER`
+        // (uint64 cannot store MAX_NUMBER + 1). Treat that sticky pointer as
+        // exhaustion when the final slot is already taken.
+        if (
+            number == MAX_NUMBER &&
+            _addressOf[nameKey][MAX_NUMBER] != address(0)
+        ) {
+            revert("XHASH: number space exhausted");
+        }
 
         _addressOf[nameKey][number] = target;
         _recordOf[target] = Record({name: name, number: number});
 
-        unchecked {
-            _nextNumberOf[nameKey] = number + 1;
+        if (number == MAX_NUMBER) {
+            _nextNumberOf[nameKey] = MAX_NUMBER;
+        } else {
+            unchecked {
+                _nextNumberOf[nameKey] = number + 1;
+            }
         }
 
         emit Registered(nameKey, target, msg.sender, name, number);
@@ -551,8 +563,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ///
     /// Returns 1 if the name has never been registered.
     ///
-    /// After the final counter is assigned, this becomes MAX_NUMBER + 1,
-    /// which represents permanent exhaustion for that name.
+    /// After the final counter (`MAX_NUMBER`) is assigned, this remains
+    /// `MAX_NUMBER`. Use `registrationOpen` to distinguish exhaustion from
+    /// "one slot left".
     ///
     /// @param name Name to look up.
     /// @return number Next counter for `name`.
@@ -578,13 +591,21 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             return false;
         }
 
-        uint64 number = _nextNumberOf[keccak256(bytes(name))];
+        bytes32 nameKey = keccak256(bytes(name));
+        uint64 number = _nextNumberOf[nameKey];
 
         if (number == 0) {
             return true;
         }
 
-        return number <= MAX_NUMBER;
+        if (
+            number == MAX_NUMBER &&
+            _addressOf[nameKey][MAX_NUMBER] != address(0)
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
     /// @notice Returns the protocol fees claimable by `account`.

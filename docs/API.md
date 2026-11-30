@@ -50,10 +50,9 @@ DETH (credited to the payer); the remainder is credited to the contract
 owner at registration time and stays claimable by that address.
 Ownership transfers do not migrate already-accrued fees.
 
-If a name's counter space is exhausted (`MAX_NUMBER` registrations of that
-name), further registrations of that name permanently stop. Other names
-remain registrable. Existing XHASHes remain valid and resolvable
-indefinitely.
+If a name's counter space is exhausted (`type(uint64).max` registrations of
+that name), further registrations of that name permanently stop for that
+name. Existing XHASHes remain valid and resolvable indefinitely.
 
 
 
@@ -423,8 +422,9 @@ Returns the next counter that would be assigned to `name`.
 
 Returns 1 if the name has never been registered.
 
-After the final counter is assigned, this becomes MAX_NUMBER + 1,
-which represents permanent exhaustion for that name.
+After the final counter (`MAX_NUMBER`) is assigned, this remains
+`MAX_NUMBER`. Use `registrationOpen` to distinguish exhaustion from
+"one slot left".
 
 ```solidity
 function nextNumberOf(string name) external view returns (uint64 number)
@@ -748,10 +748,10 @@ uint256 MAX_NAME_LENGTH
 ### MAX_NUMBER
 
 
-Largest assignable counter (six decimal digits, unpadded).
+Largest assignable counter (`type(uint64).max`).
 
-999,999 registrations per name. Canonical identifiers are at most
-27 characters (`20`-char name + `#` + `999999`).
+Counters are unpadded decimals with no artificial digit-length cap.
+Exhaustion of a name is practically unreachable at the registration fee.
 
 ```solidity
 uint64 MAX_NUMBER

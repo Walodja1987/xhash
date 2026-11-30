@@ -1151,7 +1151,7 @@
       ];
       const MIN_NAME_LENGTH = 1;
       const MAX_NAME_LENGTH = 20;
-      const MAX_NUMBER = 999999;
+      const MAX_NUMBER = 18446744073709551615n; // type(uint64).max
 
       /* ======================== HELPERS ======================== */
       const $ = (id) => document.getElementById(id);
@@ -2021,13 +2021,20 @@
           } else if (input.includes("#")) {
             const lower = input.toLowerCase();
             const m = lower.match(/^([^#]+)#([0-9]+)$/);
-            const num = m ? Number(m[2]) : NaN;
+            let num = null;
+            if (m) {
+              try {
+                num = BigInt(m[2]);
+              } catch {
+                num = null;
+              }
+            }
             if (
               !m ||
               nameError(m[1]) ||
               (m[2].length > 1 && m[2].startsWith("0")) ||
-              !Number.isInteger(num) ||
-              num < 1 ||
+              num === null ||
+              num < 1n ||
               num > MAX_NUMBER
             ) {
               setLookup("err", (el) => {

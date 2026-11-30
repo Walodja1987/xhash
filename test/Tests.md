@@ -19,7 +19,7 @@
 - Should register for owned contracts via `owner()` and `getOwner()` fallback
 - Should register via recipient EIP-712 authorization (including ERC-1271 wallets)
 - Should batch register via recipient EIP-712 authorizations (skip already-registered recipients and charge only successes)
-- Should assign `MAX_NUMBER` for a name and then reject further registrations of that name (`number space exhausted`), while leaving other names registrable
+- Should assign `MAX_NUMBER` (`type(uint64).max`) for a name and then reject further registrations of that name (`number space exhausted`), while leaving other names registrable; `nextNumberOf` stays at `MAX_NUMBER` when exhausted
 
 #### Reverts
 

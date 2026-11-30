@@ -8,7 +8,7 @@ describe("XHASH", function () {
   const REGISTRATION_FEE = ethers.parseEther("0.001");
   const BURN_AMOUNT = ethers.parseEther("0.0004");
   const OWNER_FEE = ethers.parseEther("0.0006");
-  const MAX_NUMBER = 999_999n;
+  const MAX_NUMBER = 2n ** 64n - 1n;
 
   interface SetupOutput {
     xhash: Contract;
@@ -678,7 +678,8 @@ describe("XHASH", function () {
         .register("alice", { value: REGISTRATION_FEE });
 
       expect(await s.xhash.numberOf(s.user1.address)).to.equal(MAX_NUMBER);
-      expect(await s.xhash.nextNumberOf("alice")).to.equal(MAX_NUMBER + 1n);
+      // uint64 cannot store MAX_NUMBER + 1; next stays sticky at MAX_NUMBER.
+      expect(await s.xhash.nextNumberOf("alice")).to.equal(MAX_NUMBER);
       expect(await s.xhash.registrationOpen("alice")).to.equal(false);
 
       await expect(
@@ -818,12 +819,13 @@ describe("XHASH", function () {
       await expect(s.xhash.format("alice", 0n)).to.be.revertedWith(
         "XHASH: invalid number",
       );
-      await expect(s.xhash.format("alice", MAX_NUMBER + 1n)).to.be.revertedWith(
-        "XHASH: invalid number",
-      );
       await expect(s.xhash.format("Alice", 1n)).to.be.revertedWith(
         "XHASH: invalid name",
       );
+      // Values above uint64.max cannot be passed as uint64; parse rejects them.
+      await expect(
+        s.xhash.parse("alice#" + (MAX_NUMBER + 1n).toString()),
+      ).to.be.revertedWith("XHASH: invalid xhash");
     });
 
     it("Should revert parse for malformed identifiers", async () => {
