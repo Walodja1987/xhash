@@ -702,6 +702,9 @@ describe("XHASH", function () {
       expect(await s.xhash.addressOf("alice#0")).to.equal(ethers.ZeroAddress);
       expect(await s.xhash.addressOf("alice#1")).to.equal(ethers.ZeroAddress);
       expect(await s.xhash.addressOf("Alice#1")).to.equal(ethers.ZeroAddress);
+      expect(await s.xhash.addressOf("a".repeat(42))).to.equal(
+        ethers.ZeroAddress,
+      );
       expect(await s.xhash.numberOf(s.user1.address)).to.equal(0n);
       expect(await s.xhash.nameOf(s.user1.address)).to.equal("");
       expect(await s.xhash.isRegistered(s.user1.address)).to.equal(false);
@@ -792,6 +795,12 @@ describe("XHASH", function () {
       const hyphenated = await s.xhash.parse("alice-bob#1");
       expect(hyphenated.name).to.equal("alice-bob");
       expect(hyphenated.number).to.equal(1n);
+
+      const maximumLength = await s.xhash.parse(
+        "abcdefghijklmnopqrst#" + MAX_NUMBER.toString(),
+      );
+      expect(maximumLength.name).to.equal("abcdefghijklmnopqrst");
+      expect(maximumLength.number).to.equal(MAX_NUMBER);
     });
 
     it("Should return xhashOf for registered addresses", async () => {
@@ -843,6 +852,9 @@ describe("XHASH", function () {
         "XHASH: invalid xhash",
       );
       await expect(s.xhash.parse("Alice#1")).to.be.revertedWith(
+        "XHASH: invalid xhash",
+      );
+      await expect(s.xhash.parse("a".repeat(42))).to.be.revertedWith(
         "XHASH: invalid xhash",
       );
     });

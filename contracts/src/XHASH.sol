@@ -934,6 +934,11 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         bytes memory raw = bytes(xhash);
         uint256 length = raw.length;
 
+        // name (1–20 bytes) + `#` (1 byte) + uint64 decimal (1–20 bytes).
+        if (length < 3 || length > 41) {
+            return ("", 0, false);
+        }
+
         uint256 separatorIndex = type(uint256).max;
 
         for (uint256 i; i < length; ) {
