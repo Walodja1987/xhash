@@ -879,7 +879,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return string(result);
     }
 
-    /// @dev Encodes a counter as unpadded ASCII decimal digits.
+    /// @dev Encodes a number as unpadded ASCII decimal digits.
     ///
     /// For example, `1` becomes `"1"` and `10` becomes `"10"`.
     ///
@@ -889,7 +889,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// 2. Adding 48 converts that digit into its ASCII character.
     /// 3. `remaining /= 10` removes the processed rightmost digit.
     ///
-    /// @param number Numeric counter. Must be greater than zero.
+    /// @param number Numeric number. Must be greater than zero.
     /// @return encoded Unpadded ASCII decimal digits.
     function _encodeNumber(
         uint64 number
@@ -918,12 +918,12 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         }
     }
 
-    /// @dev Splits `name#number` into a name and a counter.
+    /// @dev Splits `name#number` into a name and a number.
     ///
     /// Returns `valid == false` when:
     /// - there is not exactly one `#`;
     /// - the name is invalid;
-    /// - the counter is not a valid unpadded decimal in `(0, MAX_NUMBER]`.
+    /// - the number is not a valid unpadded decimal in `(0, MAX_NUMBER]`.
     function _tryParse(
         string memory xhash
     )
@@ -983,7 +983,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         // Extract the number.
         uint256 digitStart = separatorIndex + 1;
 
-        // Counters are unpadded and start at 1, so they never begin with '0'.
+        // Numbers are unpadded and start at 1, so they never begin with '0'.
         if (raw[digitStart] == 0x30) {
             return ("", 0, false);
         }
