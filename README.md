@@ -18,7 +18,7 @@
 4. [How It Works](#4-how-it-works) \
    4.1 [Registration](#41-registration) \
    4.2 [Resolution](#42-resolution) \
-   4.3 [Counter Space](#43-counter-space)
+   4.3 [Number Space](#43-number-space)
 5. [Name Rules](#5-name-rules)
 6. [Registration Fee](#6-registration-fee)
 7. [Integration Guide](#7-integration-guide)
@@ -47,9 +47,9 @@ alice#1
 
 Once an XHASH is assigned to an Ethereum address, it can never be reassigned, transferred, modified or deleted.
 
-Registering `alice` assigns `alice#1`. The next registration of `alice` assigns `alice#2`. Registrants choose the name but cannot choose the counter.
+Registering `alice` assigns `alice#1`. The next registration of `alice` assigns `alice#2`. Registrants choose the name but cannot choose the number.
 
-XHASH does not replace or interfere with existing naming or numbering systems such as XNS, ENS, WNS, GNS or XBAN. Those protocols provide namespaced names or banking-style account numbers; XHASH provides collision-tolerant `name#counter` identifiers. An Ethereum address can have more than one of these, and applications can display whichever identifier fits the context.
+XHASH does not replace or interfere with existing naming or numbering systems such as XNS, ENS, WNS, GNS or XBAN. Those protocols provide namespaced names or banking-style account numbers; XHASH provides collision-tolerant `name#number` identifiers. An Ethereum address can have more than one of these, and applications can display whichever identifier fits the context.
 
 ## 2. XHASH Format
 
@@ -69,14 +69,14 @@ The identifier consists of three components:
 | `#` | Fixed separator |
 | `number` | Sequential decimal counter for that name, starting at 1 |
 
-The counter is unpadded. `alice#1` and `alice#10` are both canonical.
+The number is unpadded. `alice#1` and `alice#10` are both canonical.
 
 ## 3. Core Principles
 
 XHASH was designed around the following set of principles.
 
 - **Human-readable** — names such as `alice` and `x` instead of hex addresses.
-- **Sequential** — counters are allocated per name in registration order; users cannot choose or auction them.
+- **Sequential** — numbers are allocated per name in registration order; users cannot choose or auction them.
 - **Immutable** — mappings never expire and cannot be changed.
 - **Permissionless** — any address or smart contract may register itself by calling `register`.
 - **Simple** — mappings are 1:1, making lookups straightforward.
@@ -84,7 +84,7 @@ XHASH was designed around the following set of principles.
 
 ## 4. How It Works
 
-XHASH assigns a permanent name and sequential counter to Ethereum addresses. Each address can receive at most one XHASH. Once assigned, the mapping cannot be changed.
+XHASH assigns a permanent name and sequential number to Ethereum addresses. Each address can receive at most one XHASH. Once assigned, the mapping cannot be changed.
 
 ### 4.1 Registration
 
@@ -94,7 +94,7 @@ To register an XHASH for your own address, call `register` with a name and pay t
 register("alice")
 ```
 
-The next unused counter for that name is assigned permanently. Counters cannot be chosen.
+The next unused number for that name is assigned permanently. Numbers cannot be chosen.
 
 Smart contracts may register themselves by calling `register` from their own code. The caller always receives the XHASH — there is no sponsored registration for another address.
 
@@ -142,13 +142,13 @@ uint64 number = xhash.numberOf(target);     // 0 if unregistered
 bool ok = xhash.isRegistered(target);
 ```
 
-### 4.3 Counter Space
+### 4.3 Number Space
 
-Each name has an independent counter space of up to **`type(uint64).max`** registrations (`18,446,744,073,709,551,615`). There is no artificial 6-digit cap.
+Each name has an independent number space of up to **`type(uint64).max`** registrations (`18,446,744,073,709,551,615`). There is no artificial 6-digit cap.
 
-Counters are unpadded decimal digits. The first registration of a name receives counter 1.
+Numbers are unpadded decimal digits. The first registration of a name receives number 1.
 
-If a name's counter space is exhausted, further registrations of that name permanently stop. Other names remain registrable. Exhaustion is practically unreachable at the registration fee.
+If a name's number space is exhausted, further registrations of that name permanently stop. Other names remain registrable. Exhaustion is practically unreachable at the registration fee.
 
 Existing XHASHes continue to function indefinitely.
 
@@ -200,7 +200,7 @@ XHASH needs only two lookup directions:
 
 See [Resolution](#42-resolution) for the flow and [API](#9-api) for the full surface.
 
-**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the counter (`alice#01` is invalid). Counters are unpadded decimals in `(0, type(uint64).max]`.
+**Display and input:** Use the canonical form (`alice#1`). Reject leading zeros in the number (`alice#01` is invalid). Numbers are unpadded decimals in `(0, type(uint64).max]`.
 
 ## 8. Contract Ownership
 
@@ -238,14 +238,14 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 | `batchRegisterNameWithAuthorization((address,string,uint256)[], bytes[])` | Batch authorized registration; skips already-registered recipients and charges only successful entries. |
 | `addressOf(string)` | Resolves a canonical identifier such as `alice#1`. |
 | `nameOf(address)` | Returns the name assigned to an address. |
-| `numberOf(address)` | Returns the counter assigned to an address. |
-| `recordOf(address)` | Returns the name and counter assigned to an address. |
+| `numberOf(address)` | Returns the number assigned to an address. |
+| `recordOf(address)` | Returns the name and number assigned to an address. |
 | `isRegistered(address)` | Returns whether an address has an XHASH. |
 | `xhashOf(address)` | Returns the canonical XHASH assigned to an address. |
-| `format(string, uint64)` | Formats a name and counter as `name#number`. |
-| `parse(string)` | Splits a canonical XHASH into name and counter. |
+| `format(string, uint64)` | Formats a name and number as `name#number`. |
+| `parse(string)` | Splits a canonical XHASH into name and number. |
 | `isValidName(string)` | Returns whether a name can be registered. |
-| `nextNumberOf(string)` | Returns the next counter for a name. |
+| `nextNumberOf(string)` | Returns the next number for a name. |
 | `registrationOpen(string)` | Returns whether a name can still be registered. |
 | `claimFees(address)` | Claims accrued protocol fees. |
 | `claimFeesToSelf()` | Claims fees to the caller. |

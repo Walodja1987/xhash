@@ -24,7 +24,7 @@ Examples:
 
 Registering `alice` assigns `alice#1`. The next registration of `alice`
 assigns `alice#2`, and so on. Registrants choose the name but cannot
-choose the counter.
+choose the number.
 
 Name rules (same charset and hyphen rules as XNS labels):
 - Must be 1–20 characters long
@@ -37,8 +37,8 @@ Core properties:
 - Every address can receive at most one XHASH.
 - Callers may register for themselves, or for owned smart contracts.
 - Registrations are permanent, immutable, and non-transferable.
-- Counters are allocated sequentially per name, starting at 1.
-- Registrants cannot select their counter.
+- Numbers are allocated sequentially per name, starting at 1.
+- Registrants cannot select their number.
 - The zero address is unassignable because it is the unregistered-address sentinel.
 - The owner controls only the receipt of future protocol fees.
 - Ownership transfers use OpenZeppelin's two-step process.
@@ -50,7 +50,7 @@ DETH (credited to the payer); the remainder is credited to the contract
 owner at registration time and stays claimable by that address.
 Ownership transfers do not migrate already-accrued fees.
 
-If a name's counter space is exhausted (`type(uint64).max` registrations of
+If a name's number space is exhausted (`type(uint64).max` registrations of
 that name), further registrations of that name permanently stop for that
 name. Existing XHASHes remain valid and resolvable indefinitely.
 
@@ -87,7 +87,7 @@ name. `msg.sender` pays the fee and receives any refund.
 - `msg.value` must be at least `REGISTRATION_FEE`.
 - `msg.sender` must not already have an XHASH.
 - `name` must be valid.
-- The name's counter space must not be exhausted.
+- The name's number space must not be exhausted.
 
 Emits `Registered`.
 
@@ -106,7 +106,7 @@ function register(string name) external payable returns (uint64 number)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned counter for `name`. |
+| number | uint64 | Assigned number for `name`. |
 
 ### registerNameForOwnedContract
 
@@ -125,7 +125,7 @@ alone is used (including `address(0)`); `getOwner()` is not tried.
 - `msg.value` must be at least `REGISTRATION_FEE`.
 - `recipient` must not already have an XHASH.
 - `name` must be valid.
-- The name's counter space must not be exhausted.
+- The name's number space must not be exhausted.
 
 Emits `Registered`.
 
@@ -145,7 +145,7 @@ function registerNameForOwnedContract(address recipient, string name) external p
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned counter for `name`. |
+| number | uint64 | Assigned number for `name`. |
 
 ### registerNameWithAuthorization
 
@@ -164,7 +164,7 @@ receives any refund. Supports EOA and EIP-1271 contract signatures.
 - `msg.value` must be at least `REGISTRATION_FEE`.
 - `recipient` must not already have an XHASH.
 - `name` must be valid.
-- The name's counter space must not be exhausted.
+- The name's number space must not be exhausted.
 
 Emits `Registered`.
 
@@ -184,7 +184,7 @@ function registerNameWithAuthorization(struct XHASH.RegisterNameAuth registerNam
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned counter for `name`. |
+| number | uint64 | Assigned number for `name`. |
 
 ### batchRegisterNameWithAuthorization
 
@@ -202,7 +202,7 @@ pays for successful registrations only and receives any refund.
   - `name` must be valid.
   - `block.timestamp` must be <= `validUntil`.
   - `signature` must be valid for `recipient`.
-  - The name's counter space must not be exhausted.
+  - The name's number space must not be exhausted.
 - `msg.value` must cover `REGISTRATION_FEE * successfulCount`.
 
 Emits `Registered` for each successful registration.
@@ -317,7 +317,7 @@ function nameOf(address target) external view returns (string name)
 ### numberOf
 
 
-Returns the counter assigned to an address.
+Returns the number assigned to an address.
 
 Returns zero if the address is not registered.
 
@@ -336,12 +336,12 @@ function numberOf(address target) external view returns (uint64 number)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Assigned counter, or zero. |
+| number | uint64 | Assigned number, or zero. |
 
 ### recordOf
 
 
-Returns the name and counter assigned to an address.
+Returns the name and number assigned to an address.
 
 Returns `("", 0)` if the address is not registered.
 
@@ -361,7 +361,7 @@ function recordOf(address target) external view returns (string name, uint64 num
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | name | string | Assigned name, or an empty string. |
-| number | uint64 | Assigned counter, or zero. |
+| number | uint64 | Assigned number, or zero. |
 
 ### isRegistered
 
@@ -390,11 +390,11 @@ function isRegistered(address target) external view returns (bool registered)
 ### nextNumberOf
 
 
-Returns the next counter that would be assigned to `name`.
+Returns the next number that would be assigned to `name`.
 
 Returns 1 if the name has never been registered.
 
-After the final counter (`MAX_NUMBER`) is assigned, this remains
+After the final number (`MAX_NUMBER`) is assigned, this remains
 `MAX_NUMBER`. Use `registrationOpen` to distinguish exhaustion from
 "one slot left".
 
@@ -413,7 +413,7 @@ function nextNumberOf(string name) external view returns (uint64 number)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| number | uint64 | Next counter for `name`. |
+| number | uint64 | Next number for `name`. |
 
 ### registrationOpen
 
@@ -507,7 +507,7 @@ function xhashOf(address target) external view returns (string xhash)
 ### format
 
 
-Formats a name and counter as a canonical XHASH.
+Formats a name and number as a canonical XHASH.
 
 Example:
 
@@ -518,7 +518,7 @@ Example:
 Formatting does not require the pair to have been assigned.
 This permits deterministic testing and precomputation.
 
-Invalid names, counter zero, and values above MAX_NUMBER revert.
+Invalid names, number zero, and values above MAX_NUMBER revert.
 
 ```solidity
 function format(string name, uint64 number) public pure returns (string xhash)
@@ -530,7 +530,7 @@ function format(string name, uint64 number) public pure returns (string xhash)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | name | string | Name component. |
-| number | uint64 | Counter component. |
+| number | uint64 | Number component. |
 
 #### Return Values
 
@@ -541,10 +541,10 @@ function format(string name, uint64 number) public pure returns (string xhash)
 ### parse
 
 
-Splits a canonical XHASH into its name and counter.
+Splits a canonical XHASH into its name and number.
 
 The input must contain exactly one `#`, with a valid name on the
-left and a valid unpadded decimal counter on the right.
+left and a valid unpadded decimal number on the right.
 
 Examples:
 - `parse("alice#1")` returns `("alice", 1)`
@@ -567,7 +567,7 @@ function parse(string xhash) external pure returns (string name, uint64 number)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | name | string | Name component. |
-| number | uint64 | Counter component. |
+| number | uint64 | Number component. |
 
 ### isValidName
 
@@ -720,9 +720,9 @@ uint256 MAX_NAME_LENGTH
 ### MAX_NUMBER
 
 
-Largest assignable counter (`type(uint64).max`).
+Largest assignable number (`type(uint64).max`).
 
-Counters are unpadded decimals with no artificial digit-length cap.
+Numbers are unpadded decimals with no artificial digit-length cap.
 Exhaustion of a name is practically unreachable at the registration fee.
 
 ```solidity
@@ -760,7 +760,7 @@ struct Record {
 
 
 
-_Permanent name and counter assigned to an address.
+_Permanent name and number assigned to an address.
 `number == 0` means the address is not registered._
 
 

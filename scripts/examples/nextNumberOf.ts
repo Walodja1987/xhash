@@ -1,5 +1,5 @@
 /**
- * Script to look up the next counter that would be assigned to a name
+ * Script to look up the next number that would be assigned to a name
  *
  * USAGE:
  * `npx hardhat run scripts/examples/nextNumberOf.ts --network <network_name>`

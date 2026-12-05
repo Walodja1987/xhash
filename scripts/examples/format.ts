@@ -1,5 +1,5 @@
 /**
- * Script to format a name and counter as a canonical XHASH (pure; no registration required)
+ * Script to format a name and number as a canonical XHASH (pure; no registration required)
  *
  * USAGE:
  * `npx hardhat run scripts/examples/format.ts --network <network_name>`

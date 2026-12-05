@@ -27,7 +27,7 @@ const RED = "\x1b[31m";
                             USER INPUTS
 //////////////////////////////////////////////////////////////*/
 
-// Name to register (counter is assigned automatically)
+// Name to register (number is assigned automatically)
 const name = "alice";
 
 // Signer index that pays the registration fee

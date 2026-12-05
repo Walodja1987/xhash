@@ -1,5 +1,5 @@
 /**
- * Script to look up the name and counter assigned to an address
+ * Script to look up the name and number assigned to an address
  *
  * USAGE:
  * `npx hardhat run scripts/examples/numberOf.ts --network <network_name>`

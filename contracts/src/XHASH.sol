@@ -40,7 +40,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///
 /// Registering `alice` assigns `alice#1`. The next registration of `alice`
 /// assigns `alice#2`, and so on. Registrants choose the name but cannot
-/// choose the counter.
+/// choose the number.
 ///
 /// Name rules (same charset and hyphen rules as XNS labels):
 /// - Must be 1–20 characters long
@@ -53,8 +53,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Every address can receive at most one XHASH.
 /// - Callers may register for themselves or for owned smart contracts.
 /// - Registrations are permanent, immutable, and non-transferable.
-/// - Counters are allocated sequentially per name, starting at 1.
-/// - Registrants cannot select their counter.
+/// - Numbers are allocated sequentially per name, starting at 1.
+/// - Registrants cannot select their number.
 /// - The zero address is unassignable because it is the unregistered-address sentinel.
 /// - The owner controls only the receipt of future protocol fees.
 /// - Contract ownership transfers use OpenZeppelin's two-step process.
@@ -66,7 +66,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// contract owner at registration time and stays claimable by that address.
 /// Contract ownership transfers do not migrate already-accrued fees.
 ///
-/// If a name's counter space is exhausted (`type(uint64).max` registrations of
+/// If a name's number space is exhausted (`type(uint64).max` registrations of
 /// that name), further registrations of that name permanently stop for that
 /// name. Existing XHASHes remain valid and resolvable indefinitely.
 contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
@@ -74,7 +74,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // Types
     // -------------------------------------------------------------------------
 
-    /// @dev Permanent name and counter assigned to an address.
+    /// @dev Permanent name and number assigned to an address.
     /// `number == 0` means the address is not registered.
     struct Record {
         string name;
@@ -93,17 +93,17 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     // Storage
     // -------------------------------------------------------------------------
 
-    /// @dev Name hash and counter to associated address.
+    /// @dev Name hash and number to associated address.
     /// The zero address means that pair is not registered.
     mapping(bytes32 nameKey => mapping(uint64 number => address target))
         private _addressOf;
 
-    /// @dev Address to associated name and counter.
+    /// @dev Address to associated name and number.
     mapping(address target => Record record) private _recordOf;
 
-    /// @dev Next counter to assign for a name hash.
+    /// @dev Next number to assign for a name hash.
     /// A value of zero means the name has never been registered and the next
-    /// counter is 1.
+    /// number is 1.
     mapping(bytes32 nameKey => uint64 nextNumber) private _nextNumberOf;
 
     /// @dev Registration fees are credited to the contract owner address that
@@ -138,9 +138,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Maximum number of characters in a name.
     uint256 public constant MAX_NAME_LENGTH = 20;
 
-    /// @notice Largest assignable counter (`type(uint64).max`).
+    /// @notice Largest assignable number (`type(uint64).max`).
     ///
-    /// Counters are unpadded decimals with no artificial digit-length cap.
+    /// Numbers are unpadded decimals with no artificial digit-length cap.
     /// Exhaustion of a name is practically unreachable at the registration fee.
     uint64 public constant MAX_NUMBER = type(uint64).max;
 
@@ -202,12 +202,12 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `msg.value` must be at least `REGISTRATION_FEE`.
     /// - `msg.sender` must not already have an XHASH.
     /// - `name` must be valid.
-    /// - The name's counter space must not be exhausted.
+    /// - The name's number space must not be exhausted.
     ///
     /// Emits `Registered` event.
     ///
     /// @param name Name to register.
-    /// @return number Assigned counter for `name`.
+    /// @return number Assigned number for `name`.
     function register(
         string calldata name
     ) external payable nonReentrant returns (uint64 number) {
@@ -228,13 +228,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `msg.value` must be at least `REGISTRATION_FEE`.
     /// - `recipient` must not already have an XHASH.
     /// - `name` must be valid.
-    /// - The name's counter space must not be exhausted.
+    /// - The name's number space must not be exhausted.
     ///
     /// Emits `Registered` event.
     ///
     /// @param recipient Smart-contract address that will receive the XHASH.
     /// @param name Name to register.
-    /// @return number Assigned counter for `name`.
+    /// @return number Assigned number for `name`.
     function registerNameForOwnedContract(
         address recipient,
         string calldata name
@@ -263,13 +263,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - `msg.value` must be at least `REGISTRATION_FEE`.
     /// - `recipient` must not already have an XHASH.
     /// - `name` must be valid.
-    /// - The name's counter space must not be exhausted.
+    /// - The name's number space must not be exhausted.
     ///
     /// Emits `Registered` event.
     ///
     /// @param registerNameAuth Authorization payload (recipient, name, validity).
     /// @param signature EIP-712 signature by recipient or EIP-1271 contract signature.
-    /// @return number Assigned counter for `name`.
+    /// @return number Assigned number for `name`.
     function registerNameWithAuthorization(
         RegisterNameAuth calldata registerNameAuth,
         bytes calldata signature
@@ -309,7 +309,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ///   - `name` must be valid.
     ///   - `block.timestamp` must be <= `validUntil`.
     ///   - `signature` must be valid for `recipient`.
-    ///   - The name's counter space must not be exhausted.
+    ///   - The name's number space must not be exhausted.
     /// - `msg.value` must cover `REGISTRATION_FEE * successfulCount`.
     ///
     /// Emits `Registered` event for each successful registration.
@@ -393,7 +393,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         _processETHPayment(REGISTRATION_FEE);
     }
 
-    /// @dev Assigns the next counter of `name` to `target` and emits
+    /// @dev Assigns the next number of `name` to `target` and emits
     /// `Registered`. Used by self, owned-contract, and authorized registration.
     function _assignName(
         address target,
@@ -515,25 +515,25 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _recordOf[target].name;
     }
 
-    /// @notice Returns the counter assigned to an address.
+    /// @notice Returns the number assigned to an address.
     ///
     /// Returns zero if the address is not registered.
     ///
     /// @param target Address to look up.
-    /// @return number Assigned counter, or zero.
+    /// @return number Assigned number, or zero.
     function numberOf(
         address target
     ) external view returns (uint64 number) {
         return _recordOf[target].number;
     }
 
-    /// @notice Returns the name and counter assigned to an address.
+    /// @notice Returns the name and number assigned to an address.
     ///
     /// Returns `("", 0)` if the address is not registered.
     ///
     /// @param target Address to look up.
     /// @return name Assigned name, or an empty string.
-    /// @return number Assigned counter, or zero.
+    /// @return number Assigned number, or zero.
     function recordOf(
         address target
     ) external view returns (string memory name, uint64 number) {
@@ -553,16 +553,16 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _recordOf[target].number != 0;
     }
 
-    /// @notice Returns the next counter that would be assigned to `name`.
+    /// @notice Returns the next number that would be assigned to `name`.
     ///
     /// Returns 1 if the name has never been registered.
     ///
-    /// After the final counter (`MAX_NUMBER`) is assigned, this remains
+    /// After the final number (`MAX_NUMBER`) is assigned, this remains
     /// `MAX_NUMBER`. Use `registrationOpen` to distinguish exhaustion from
     /// "one slot left".
     ///
     /// @param name Name to look up.
-    /// @return number Next counter for `name`.
+    /// @return number Next number for `name`.
     function nextNumberOf(
         string calldata name
     ) external view returns (uint64 number) {
@@ -665,7 +665,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _format(bytes(record.name), record.number);
     }
 
-    /// @notice Formats a name and counter as a canonical XHASH.
+    /// @notice Formats a name and number as a canonical XHASH.
     ///
     /// Example:
     ///
@@ -676,10 +676,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// Formatting does not require the pair to have been assigned.
     /// This permits deterministic testing and precomputation.
     ///
-    /// Invalid names, counter zero, and values above MAX_NUMBER revert.
+    /// Invalid names, number zero, and values above MAX_NUMBER revert.
     ///
     /// @param name Name component.
-    /// @param number Counter component.
+    /// @param number Number component.
     /// @return xhash Canonical identifier `name#number`.
     function format(
         string calldata name,
@@ -691,10 +691,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _format(bytes(name), number);
     }
 
-    /// @notice Splits a canonical XHASH into its name and counter.
+    /// @notice Splits a canonical XHASH into its name and number.
     ///
     /// The input must contain exactly one `#`, with a valid name on the
-    /// left and a valid unpadded decimal counter on the right.
+    /// left and a valid unpadded decimal number on the right.
     ///
     /// Examples:
     /// - `parse("alice#1")` returns `("alice", 1)`
@@ -703,7 +703,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ///
     /// @param xhash Canonical identifier such as `alice#1`.
     /// @return name Name component.
-    /// @return number Counter component.
+    /// @return number Number component.
     function parse(
         string calldata xhash
     ) external pure returns (string memory name, uint64 number) {
@@ -847,7 +847,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         );
     }
 
-    /// @dev Formats an already-validated name and validated counter.
+    /// @dev Formats an already-validated name and validated number.
     function _format(
         bytes memory nameBytes,
         uint64 number
@@ -889,7 +889,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// 2. Adding 48 converts that digit into its ASCII character.
     /// 3. `remaining /= 10` removes the processed rightmost digit.
     ///
-    /// @param number Numeric number. Must be greater than zero.
+    /// @param number Number to encode. Must be greater than zero.
     /// @return encoded Unpadded ASCII decimal digits.
     function _encodeNumber(
         uint64 number

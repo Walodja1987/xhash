@@ -1,5 +1,5 @@
 /**
- * Script to split a canonical XHASH string into name and counter
+ * Script to split a canonical XHASH string into name and number
  *
  * USAGE:
  * `npx hardhat run scripts/examples/parse.ts --network <network_name>`
