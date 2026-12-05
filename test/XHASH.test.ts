@@ -848,6 +848,9 @@ describe("XHASH", function () {
       await expect(s.xhash.parse("#1")).to.be.revertedWith(
         "XHASH: invalid xhash",
       );
+      await expect(s.xhash.parse("alice#0")).to.be.revertedWith(
+        "XHASH: invalid xhash",
+      );
       await expect(s.xhash.parse("alice#01")).to.be.revertedWith(
         "XHASH: invalid xhash",
       );

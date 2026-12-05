@@ -955,6 +955,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             }
         }
 
+        // Reject missing `#`, or `#` at the start or end.
         if (
             separatorIndex == type(uint256).max ||
             separatorIndex == 0 ||
@@ -965,6 +966,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
         nameBytes = new bytes(separatorIndex);
 
+        // Extract the name.
         for (uint256 i; i < separatorIndex; ) {
             nameBytes[i] = raw[i];
 
@@ -973,28 +975,34 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             }
         }
 
+        // Reject invalid name.
         if (!_isValidName(string(nameBytes))) {
             return ("", 0, false);
         }
 
+        // Extract the number.
         uint256 digitStart = separatorIndex + 1;
-        uint256 digitLength = length - digitStart;
 
-        if (digitLength > 1 && raw[digitStart] == 0x30) {
+        // Counters are unpadded and start at 1, so they never begin with '0'.
+        if (raw[digitStart] == 0x30) {
             return ("", 0, false);
         }
 
+        // Parse the number.
         uint256 parsed;
 
         for (uint256 i = digitStart; i < length; ) {
             uint8 character = uint8(raw[i]);
 
+            // Only ASCII digits '0'–'9' (codes 48–57) are allowed.
             if (character < 48 || character > 57) {
                 return ("", 0, false);
             }
 
+            // Convert ASCII digits '0'–'9' to numeric 0–9.
             parsed = parsed * 10 + (character - 48);
 
+            // Reject overflow.
             if (parsed > MAX_NUMBER) {
                 return ("", 0, false);
             }
@@ -1002,10 +1010,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             unchecked {
                 ++i;
             }
-        }
-
-        if (parsed == 0) {
-            return ("", 0, false);
         }
 
         return (nameBytes, uint64(parsed), true);
