@@ -897,6 +897,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         uint256 digitCount = 1;
         uint256 remaining = number;
 
+        // Count decimal digits by repeatedly dropping the rightmost digit.
+        // Example: 341 -> /=10 -> 34 -> /=10 -> 3 -> digitCount = 3.
         while (remaining > 9) {
             remaining /= 10;
 
@@ -905,15 +907,20 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             }
         }
 
+        // Allocate memory for the digits.
         encoded = new bytes(digitCount);
+        // Reset the remaining number for the next loop.
         remaining = number;
 
+        // Write digits right-to-left as ASCII characters.
         for (uint256 i = digitCount; i != 0; ) {
             unchecked {
                 --i;
             }
 
+            // Convert digit 0–9 to ASCII '0'–'9' (codes 48–57).
             encoded[i] = bytes1(uint8(48 + (remaining % 10)));
+            // Drop the digit just written.
             remaining /= 10;
         }
     }
@@ -941,9 +948,11 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
         uint256 separatorIndex = type(uint256).max;
 
+        // Find the index of the `#` (0x23) separator.
         for (uint256 i; i < length; ) {
-            if (raw[i] == 0x23) { // 0x23 = #
+            if (raw[i] == 0x23) {
                 if (separatorIndex != type(uint256).max) {
+                    // Reject multiple `#` separators.
                     return ("", 0, false);
                 }
 
