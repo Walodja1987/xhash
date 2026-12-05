@@ -942,7 +942,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         uint256 separatorIndex = type(uint256).max;
 
         for (uint256 i; i < length; ) {
-            if (raw[i] == 0x23) {
+            if (raw[i] == 0x23) { // 0x23 = #
                 if (separatorIndex != type(uint256).max) {
                     return ("", 0, false);
                 }

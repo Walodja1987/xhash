@@ -210,9 +210,17 @@
       #wallet {
         max-width: 11rem;
         overflow: hidden;
+        white-space: nowrap;
+        gap: 0;
+      }
+      #wallet .walletLabel {
+        min-width: 0;
+        overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        display: inline-block;
+      }
+      #wallet .walletSuffix {
+        flex: 0 0 auto;
       }
       #wallet.connected {
         font-family: var(--font-mono);
@@ -1394,16 +1402,32 @@
         }
       }
 
-      function setWalletLabel(addr) {
+      function setWalletLabel(addr, xhash = "") {
         const btn = $("wallet");
         if (!addr) {
           btn.textContent = "Connect wallet";
           btn.classList.remove("connected");
           btn.title = "";
         } else {
-          btn.textContent = short(addr);
+          const label = document.createElement("span");
+          label.className = "walletLabel";
+          if (xhash) {
+            const separator = xhash.lastIndexOf("#");
+            label.textContent = separator > 0 ? xhash.slice(0, separator) : xhash;
+            btn.replaceChildren(label);
+            if (separator > 0) {
+              const suffix = document.createElement("span");
+              suffix.className = "walletSuffix";
+              suffix.textContent = xhash.slice(separator);
+              btn.append(suffix);
+            }
+            btn.title = xhash + " — " + addr;
+          } else {
+            label.textContent = short(addr);
+            btn.replaceChildren(label);
+            btn.title = addr;
+          }
           btn.classList.add("connected");
-          btn.title = addr;
         }
       }
 
@@ -1845,6 +1869,9 @@
           updateRegEnabled();
           return;
         }
+        const currentAccount = account;
+        // Show the address while checking this account on the active chain.
+        setWalletLabel(currentAccount);
         const c = xhashRead(activeChainId);
         if (!c) {
           walletRegistered = false;
@@ -1852,20 +1879,22 @@
           return;
         }
         try {
-          const reg = await c.isRegistered(account);
-          if (seq !== acctSeq || regInFlight) return;
+          const reg = await c.isRegistered(currentAccount);
+          if (seq !== acctSeq || regInFlight || account !== currentAccount) return;
           walletRegistered = reg;
           if (reg) {
-            const x = await c.xhashOf(account);
-            if (seq !== acctSeq || regInFlight) return;
+            const x = await c.xhashOf(currentAccount);
+            if (seq !== acctSeq || regInFlight || account !== currentAccount) return;
+            setWalletLabel(currentAccount, x);
             setStatusXhash("This wallet is already registered as ", x, ".", "ok");
           } else {
             setStatus("");
           }
           updateRegEnabled();
         } catch {
-          if (seq !== acctSeq) return;
+          if (seq !== acctSeq || account !== currentAccount) return;
           walletRegistered = false;
+          setWalletLabel(currentAccount);
           updateRegEnabled();
         }
       }
@@ -1873,6 +1902,7 @@
         syncNameField();
         if (!regInFlight) setStatus("");
         walletRegistered = false;
+        if (account) setWalletLabel(account);
         updateRegEnabled();
         refreshAccountInfo();
       }
@@ -1927,6 +1957,7 @@
           if (await reader.isRegistered(account)) {
             const x = await reader.xhashOf(account);
             walletRegistered = true;
+            setWalletLabel(account, x);
             setStatusXhash("This wallet is already registered as ", x, ".", "ok");
             return;
           }
@@ -1944,6 +1975,7 @@
             x = await reader.xhashOf(account);
           }
           walletRegistered = true;
+          setWalletLabel(account, x);
           setStatusXhash("Registered ", x, " 🎉", "ok");
           $("namein").value = "";
           syncNameField();
