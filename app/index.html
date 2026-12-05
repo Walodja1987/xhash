@@ -1358,10 +1358,13 @@
         return m.includes("connection request reset") || m.includes("user closed");
       }
 
+      let silentReconnectInFlight = null;
+
       window.addEventListener("eip6963:announceProvider", (e) => {
         if (!announced.some((x) => x.info.uuid === e.detail.info.uuid)) announced.push(e.detail);
+        // Providers often announce after first paint; retry silent reconnect then.
+        trySilentReconnect();
       });
-      window.dispatchEvent(new Event("eip6963:requestProvider"));
 
       async function getWcProvider() {
         if (wcProvider) return wcProvider;
@@ -1587,21 +1590,46 @@
       }
 
       async function trySilentReconnect() {
-        if (userDisconnected()) return;
-        const p = announced[0]?.provider || window.ethereum;
-        if (p) {
-          const ok = await connect(p, { interactive: false });
-          if (ok) return;
-        }
-        if (!hasWcSessionHint()) return;
-        try {
-          const wc = await getWcProvider();
-          if (wc.session) await connect(wc, { interactive: false });
-        } catch {}
+        if (userDisconnected() || account) return !!account;
+        if (silentReconnectInFlight) return silentReconnectInFlight;
+        silentReconnectInFlight = (async () => {
+          try {
+            const candidates = [];
+            for (const entry of announced) {
+              if (entry?.provider && !candidates.includes(entry.provider)) {
+                candidates.push(entry.provider);
+              }
+            }
+            if (window.ethereum && !candidates.includes(window.ethereum)) {
+              candidates.push(window.ethereum);
+            }
+            for (const p of candidates) {
+              if (account) return true;
+              if (await connect(p, { interactive: false })) return true;
+            }
+            if (!hasWcSessionHint()) return false;
+            try {
+              const wc = await getWcProvider();
+              if (wc.session) return await connect(wc, { interactive: false });
+            } catch {}
+            return false;
+          } finally {
+            silentReconnectInFlight = null;
+          }
+        })();
+        return silentReconnectInFlight;
       }
-      setTimeout(() => {
-        trySilentReconnect();
-      }, 50);
+
+      // Ask wallets to announce after reconnect helpers exist, then retry briefly.
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      (async () => {
+        const gaps = [0, 150, 400, 900, 1600];
+        for (const gap of gaps) {
+          if (gap) await new Promise((r) => setTimeout(r, gap));
+          if (userDisconnected() || account) return;
+          if (await trySilentReconnect()) return;
+        }
+      })();
 
       /* ---------- overlays ---------- */
       function showWalletModal() {
