@@ -856,8 +856,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         uint256 nameLength = nameBytes.length;
         uint256 digitLength = digits.length;
 
+        // Allocate memory for the result.
         bytes memory result = new bytes(nameLength + 1 + digitLength);
 
+        // Write the name.
         for (uint256 i; i < nameLength; ) {
             result[i] = nameBytes[i];
 
@@ -866,8 +868,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             }
         }
 
+        // Write the `#` separator.
         result[nameLength] = 0x23; // '#'
 
+        // Write the digits.
         for (uint256 i; i < digitLength; ) {
             result[nameLength + 1 + i] = digits[i];
 
