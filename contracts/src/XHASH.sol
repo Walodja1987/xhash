@@ -785,6 +785,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             return false;
         }
 
+        // Validate each character.
         for (uint256 i; i < length; ) {
             bytes1 character = raw[i];
             bool isLowercaseLetter = character >= 0x61 && character <= 0x7A;
@@ -795,6 +796,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
                 return false;
             }
 
+            // Disallow consecutive hyphens.
             if (isHyphen && i > 0 && raw[i - 1] == 0x2D) {
                 return false;
             }
@@ -804,6 +806,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             }
         }
 
+        // No leading/trailing hyphens.
         if (raw[0] == 0x2D || raw[length - 1] == 0x2D) {
             return false;
         }
