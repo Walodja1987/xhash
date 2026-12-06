@@ -578,6 +578,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Returns whether additional registrations of `name` are possible.
     ///
     /// @param name Name to check.
+    /// @return True if `name` can still be registered.
     function registrationOpen(
         string calldata name
     ) external view returns (bool) {
@@ -588,10 +589,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         bytes32 nameKey = keccak256(bytes(name));
         uint64 number = _nextNumberOf[nameKey];
 
+        // Zero means the name has never been used; next assignment would be #1.
         if (number == 0) {
             return true;
         }
 
+        // After MAX_NUMBER is assigned, `_nextNumberOf` stays sticky at
+        // MAX_NUMBER. Treat that as exhausted once the final slot is taken.
         if (
             number == MAX_NUMBER &&
             _addressOf[nameKey][MAX_NUMBER] != address(0)
