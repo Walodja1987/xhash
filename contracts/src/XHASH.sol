@@ -378,6 +378,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
     /// @dev Shared body for `register` and `registerNameForOwnedContract`.
     /// Validates payment, assigns the name, then settles burn/owner fee/refund.
+    /// @param target Address that will receive the XHASH.
+    /// @param name Name to register.
+    /// @return number Assigned number for `name`.
     function _register(
         address target,
         string calldata name
@@ -389,6 +392,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
     /// @dev Assigns the next number of `name` to `target` and emits
     /// `Registered`. Used by self, owned-contract, and authorized registration.
+    /// @param target Address that will receive the XHASH.
+    /// @param name Name to assign.
+    /// @return number Assigned number for `name`.
     function _assignName(
         address target,
         string calldata name
@@ -741,6 +747,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @dev Burns the proportional DETH share, credits the owner fee, and
     /// refunds any excess ETH to `msg.sender`. Used by single and batch
     /// registration paths.
+    /// @param requiredAmount ETH amount required for the operation; any excess
+    /// is refunded to `msg.sender`.
     function _processETHPayment(uint256 requiredAmount) private {
         uint256 burnAmount = (requiredAmount * BURN_AMOUNT) / REGISTRATION_FEE;
         uint256 ownerFee = requiredAmount - burnAmount;
@@ -752,8 +760,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         // migrate this already-accrued balance.
         _pendingFees[owner()] += ownerFee;
 
+        // Refund excess payment.
         uint256 excess = msg.value - requiredAmount;
-
         if (excess > 0) {
             (bool success, ) = msg.sender.call{value: excess}("");
             require(success, "XHASH: refund failed");
@@ -761,6 +769,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @dev Rejects zero and values above MAX_NUMBER.
+    /// @param number Number to validate.
     function _validateNumber(uint64 number) private pure {
         require(
             number > 0 && number <= MAX_NUMBER,
@@ -776,7 +785,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - contains only `[a-z0-9-]`;
     /// - does not start or end with `-`;
     /// - does not contain consecutive hyphens (`--`).
-    function _isValidName(string memory name) private pure returns (bool) {
+    /// @param name Name to validate.
+    /// @return valid True if the name is valid, false otherwise.
+    function _isValidName(string memory name) private pure returns (bool valid) {
         bytes memory raw = bytes(name);
         uint256 length = raw.length;
 
@@ -819,7 +830,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// If `owner()` succeeds, its return value is authoritative (including
     /// `address(0)`). `getOwner()` is only tried when `owner()` reverts or is
     /// absent.
-    function _isOwnerOf(address target, address caller) private view returns (bool) {
+    /// @param target Contract whose ownership is checked.
+    /// @param caller Address that must own `target`.
+    /// @return isOwner True if `caller` controls `target`.
+    function _isOwnerOf(
+        address target,
+        address caller
+    ) private view returns (bool isOwner) {
         try IOwnableContract(target).owner() returns (address contractOwner) {
             return contractOwner == caller;
         } catch {}
@@ -832,6 +849,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @dev Struct hash for EIP-712 `RegisterNameAuth` digests.
+    /// @param registerNameAuth Authorization payload to hash.
+    /// @return registerNameAuthHash EIP-712 struct hash.
     function _getRegisterNameAuthHash(
         RegisterNameAuth calldata registerNameAuth
     ) private pure returns (bytes32 registerNameAuthHash) {
@@ -846,6 +865,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @dev Formats an already-validated name and validated number.
+    /// @param nameBytes Validated name bytes.
+    /// @param number Validated number.
+    /// @return xhash Canonical identifier `name#number`.
     function _format(
         bytes memory nameBytes,
         uint64 number
@@ -933,6 +955,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// - there is not exactly one `#`;
     /// - the name is invalid;
     /// - the number is not a valid unpadded decimal in `(0, MAX_NUMBER]`.
+    /// @param xhash Canonical identifier such as `alice#1`.
+    /// @return nameBytes Name bytes when valid, otherwise empty.
+    /// @return number Parsed number when valid, otherwise zero.
+    /// @return valid True if `xhash` is a well-formed canonical identifier.
     function _tryParse(
         string memory xhash
     )
