@@ -691,32 +691,6 @@ uint256 OWNER_FEE
 
 
 
-### MIN_NAME_LENGTH
-
-
-Minimum number of characters in a name.
-
-```solidity
-uint256 MIN_NAME_LENGTH
-```
-
-
-
-
-
-### MAX_NAME_LENGTH
-
-
-Maximum number of characters in a name.
-
-```solidity
-uint256 MAX_NAME_LENGTH
-```
-
-
-
-
-
 ### MAX_NUMBER
 
 

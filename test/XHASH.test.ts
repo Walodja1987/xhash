@@ -112,8 +112,6 @@ describe("XHASH", function () {
       expect(await s.xhash.REGISTRATION_FEE()).to.equal(REGISTRATION_FEE);
       expect(await s.xhash.BURN_AMOUNT()).to.equal(BURN_AMOUNT);
       expect(await s.xhash.OWNER_FEE()).to.equal(OWNER_FEE);
-      expect(await s.xhash.MIN_NAME_LENGTH()).to.equal(1n);
-      expect(await s.xhash.MAX_NAME_LENGTH()).to.equal(20n);
       expect(await s.xhash.MAX_NUMBER()).to.equal(MAX_NUMBER);
       expect(await s.xhash.DETH()).to.equal(await s.deth.getAddress());
     });

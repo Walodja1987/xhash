@@ -132,12 +132,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @notice Portion of each registration fee credited to the owner (80%).
     uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0008 ETH
 
-    /// @notice Minimum number of characters in a name.
-    uint256 public constant MIN_NAME_LENGTH = 1;
-
-    /// @notice Maximum number of characters in a name.
-    uint256 public constant MAX_NAME_LENGTH = 20;
-
     /// @notice Largest assignable number (`type(uint64).max`).
     ///
     /// Numbers are unpadded decimals with no artificial digit-length cap.
@@ -778,7 +772,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// formatting helpers.
     ///
     /// A valid name:
-    /// - has length between MIN_NAME_LENGTH and MAX_NAME_LENGTH inclusive;
+    /// - has length between 1 and 20 inclusive;
     /// - contains only `[a-z0-9-]`;
     /// - does not start or end with `-`;
     /// - does not contain consecutive hyphens (`--`).
@@ -786,7 +780,8 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         bytes memory raw = bytes(name);
         uint256 length = raw.length;
 
-        if (length < MIN_NAME_LENGTH || length > MAX_NAME_LENGTH) {
+        // Same 1–20 limit as XNS labels.
+        if (length == 0 || length > 20) {
             return false;
         }
 
