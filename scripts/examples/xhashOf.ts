@@ -38,11 +38,10 @@ async function main() {
   console.log(`Address: ${GREEN}${target}${RESET}`);
 
   const identifier = await xhash.xhashOf(target);
-  const name = await xhash.nameOf(target);
-  const number = await xhash.numberOf(target);
+  const record = await xhash.recordOf(target);
 
-  console.log(`Name: ${GREEN}${name}${RESET}`);
-  console.log(`Number: ${GREEN}${number}${RESET}`);
+  console.log(`Name: ${GREEN}${record.name}${RESET}`);
+  console.log(`Number: ${GREEN}${record.number}${RESET}`);
   console.log(`XHASH: ${GREEN}${identifier}${RESET}\n`);
 }
 

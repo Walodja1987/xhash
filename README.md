@@ -136,9 +136,8 @@ If the result is `address(0)`, the XHASH is unregistered or invalid. **Applicati
 To look up the XHASH for a known address:
 
 ```solidity
-string memory id = xhash.xhashOf(target);   // e.g. "alice#1"; reverts if unregistered
-string memory name = xhash.nameOf(target);  // empty if unregistered
-uint64 number = xhash.numberOf(target);     // 0 if unregistered
+string memory id = xhash.xhashOf(target);           // e.g. "alice#1"; reverts if unregistered
+(string memory name, uint64 number) = xhash.recordOf(target); // ("", 0) if unregistered
 bool ok = xhash.isRegistered(target);
 ```
 
@@ -237,8 +236,6 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 | `registerNameWithAuthorization((address,string,uint256), bytes)` | Registers a name for an authorized recipient using an EIP-712 signature. |
 | `batchRegisterNameWithAuthorization((address,string,uint256)[], bytes[])` | Batch authorized registration; skips already-registered recipients and charges only successful entries. |
 | `addressOf(string)` | Resolves a canonical identifier such as `alice#1`. |
-| `nameOf(address)` | Returns the name assigned to an address. |
-| `numberOf(address)` | Returns the number assigned to an address. |
 | `recordOf(address)` | Returns the name and number assigned to an address. |
 | `isRegistered(address)` | Returns whether an address has an XHASH. |
 | `xhashOf(address)` | Returns the canonical XHASH assigned to an address. |

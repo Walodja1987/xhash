@@ -2,7 +2,7 @@
  * Script to look up the name and number assigned to an address
  *
  * USAGE:
- * `npx hardhat run scripts/examples/numberOf.ts --network <network_name>`
+ * `npx hardhat run scripts/examples/recordOf.ts --network <network_name>`
  */
 
 import hre from "hardhat";

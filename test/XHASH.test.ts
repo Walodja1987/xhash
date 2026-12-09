@@ -153,8 +153,9 @@ describe("XHASH", function () {
           1n,
         );
 
-      expect(await s.xhash.numberOf(s.user1.address)).to.equal(1n);
-      expect(await s.xhash.nameOf(s.user1.address)).to.equal("alice");
+      const record = await s.xhash.recordOf(s.user1.address);
+      expect(record.name).to.equal("alice");
+      expect(record.number).to.equal(1n);
       expect(await s.xhash.addressOf("alice#1")).to.equal(s.user1.address);
       expect(await s.xhash.isRegistered(s.user1.address)).to.equal(true);
       expect(await s.xhash.nextNumberOf("alice")).to.equal(2n);
@@ -675,7 +676,9 @@ describe("XHASH", function () {
         .connect(s.user1)
         .register("alice", { value: REGISTRATION_FEE });
 
-      expect(await s.xhash.numberOf(s.user1.address)).to.equal(MAX_NUMBER);
+      expect((await s.xhash.recordOf(s.user1.address)).number).to.equal(
+        MAX_NUMBER,
+      );
       // uint64 cannot store MAX_NUMBER + 1; next stays sticky at MAX_NUMBER.
       expect(await s.xhash.nextNumberOf("alice")).to.equal(MAX_NUMBER);
       expect(await s.xhash.registrationOpen("alice")).to.equal(false);
@@ -703,8 +706,6 @@ describe("XHASH", function () {
       expect(await s.xhash.addressOf("a".repeat(42))).to.equal(
         ethers.ZeroAddress,
       );
-      expect(await s.xhash.numberOf(s.user1.address)).to.equal(0n);
-      expect(await s.xhash.nameOf(s.user1.address)).to.equal("");
       expect(await s.xhash.isRegistered(s.user1.address)).to.equal(false);
       expect(await s.xhash.isRegistered(ethers.ZeroAddress)).to.equal(false);
 

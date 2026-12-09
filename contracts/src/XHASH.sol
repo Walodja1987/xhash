@@ -503,30 +503,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         return _addressOf[keccak256(nameBytes)][number];
     }
 
-    /// @notice Returns the name assigned to an address.
-    ///
-    /// Returns an empty string if the address is not registered.
-    ///
-    /// @param target Address to look up.
-    /// @return name Assigned name, or an empty string.
-    function nameOf(
-        address target
-    ) external view returns (string memory name) {
-        return _recordOf[target].name;
-    }
-
-    /// @notice Returns the number assigned to an address.
-    ///
-    /// Returns zero if the address is not registered.
-    ///
-    /// @param target Address to look up.
-    /// @return number Assigned number, or zero.
-    function numberOf(
-        address target
-    ) external view returns (uint64 number) {
-        return _recordOf[target].number;
-    }
-
     /// @notice Returns the name and number assigned to an address.
     ///
     /// Returns `("", 0)` if the address is not registered.

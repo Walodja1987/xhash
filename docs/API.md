@@ -290,54 +290,6 @@ function addressOf(string xhash) external view returns (address target)
 | ---- | ---- | ----------- |
 | target | address | Permanently associated address, or address(0). |
 
-### nameOf
-
-
-Returns the name assigned to an address.
-
-Returns an empty string if the address is not registered.
-
-```solidity
-function nameOf(address target) external view returns (string name)
-```
-
-
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| target | address | Address to look up. |
-
-#### Return Values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| name | string | Assigned name, or an empty string. |
-
-### numberOf
-
-
-Returns the number assigned to an address.
-
-Returns zero if the address is not registered.
-
-```solidity
-function numberOf(address target) external view returns (uint64 number)
-```
-
-
-#### Parameters
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| target | address | Address to look up. |
-
-#### Return Values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| number | uint64 | Assigned number, or zero. |
-
 ### recordOf
 
 
