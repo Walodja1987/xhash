@@ -312,7 +312,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             RegisterNameAuth calldata auth = registerNameAuths[i];
 
             require(auth.recipient != address(0), "XHASH: zero recipient");
-            require(_isValidName(auth.name), "XHASH: invalid name");
 
             // Skip if recipient already has a name (griefing protection).
             if (_recordOf[auth.recipient].number > 0) {
