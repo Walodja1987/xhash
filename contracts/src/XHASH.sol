@@ -319,7 +319,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         require(registerNameAuths.length > 0, "XHASH: empty array");
 
         uint256 successful = 0;
-        for (uint256 i; i < registerNameAuths.length; ) {
+        for (uint256 i = 0; i < registerNameAuths.length; i++) {
             RegisterNameAuth calldata auth = registerNameAuths[i];
 
             require(auth.recipient != address(0), "XHASH: zero recipient");
@@ -327,9 +327,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
             // Skip if recipient already has a name (griefing protection).
             if (_recordOf[auth.recipient].number > 0) {
-                unchecked {
-                    ++i;
-                }
                 continue;
             }
 
@@ -337,9 +334,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
             // Skip if this authorization digest was already consumed.
             if (_usedAuthorizations[digest]) {
-                unchecked {
-                    ++i;
-                }
                 continue;
             }
 
@@ -357,7 +351,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             _assignName(auth.recipient, auth.name);
             unchecked {
                 ++successful;
-                ++i;
             }
         }
 
@@ -448,7 +441,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// @param recipient Address that will receive the claimed ETH.
     function claimFees(address recipient) external nonReentrant {
         require(recipient != address(0), "XHASH: zero recipient");
-
         _claimFees(recipient);
     }
 
