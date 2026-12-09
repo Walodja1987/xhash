@@ -158,7 +158,6 @@ receives any refund. Supports EOA and EIP-1271 contract signatures.
 **Requirements:**
 - `recipient` must not be the zero address.
 - `block.timestamp` must be <= `validUntil`.
-- The authorization digest must not already have been used.
 - `signature` must be a valid EIP-712 / EIP-1271 signature by
   `recipient`.
 - `msg.value` must be at least `REGISTRATION_FEE`.
@@ -191,9 +190,9 @@ function registerNameWithAuthorization(struct XHASH.RegisterNameAuth registerNam
 
 Batch version of `registerNameWithAuthorization`.
 
-Entries whose recipient is already registered, or whose authorization
-digest was already consumed, are skipped and not charged. `msg.sender`
-pays for successful registrations only and receives any refund.
+Entries whose recipient is already registered are skipped and not
+charged. `msg.sender` pays for successful registrations only and
+receives any refund.
 
 **Requirements:**
 - `registerNameAuths` and `signatures` must have equal non-zero length.
@@ -410,7 +409,7 @@ function getPendingFees(address account) external view returns (uint256 amount)
 
 
 Returns whether a `RegisterNameAuth` authorization is currently
-usable: cryptographically valid, unused, and not expired.
+usable: cryptographically valid, recipient unregistered, and not expired.
 
 ```solidity
 function isValidSignature(struct XHASH.RegisterNameAuth registerNameAuth, bytes signature) external view returns (bool valid)

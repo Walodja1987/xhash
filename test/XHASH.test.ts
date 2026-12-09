@@ -529,7 +529,7 @@ describe("XHASH", function () {
             signature,
             { value: REGISTRATION_FEE },
           ),
-      ).to.be.revertedWith("XHASH: authorization already used");
+      ).to.be.revertedWith("XHASH: address already registered");
     });
 
     it("Should batch register with authorization and charge only successful entries", async () => {

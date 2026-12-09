@@ -112,9 +112,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// Contract ownership transfers do not migrate already-accrued fees.
     mapping(address account => uint256 amount) private _pendingFees;
 
-    /// @dev Used authorization digests. Prevents EIP-712 sponsorship replay.
-    mapping(bytes32 digest => bool used) private _usedAuthorizations;
-
     // EIP-712 struct type hash for `RegisterNameAuth`.
     bytes32 private constant _REGISTER_NAME_AUTH_TYPEHASH =
         keccak256("RegisterNameAuth(address recipient,string name,uint256 validUntil)");
@@ -251,7 +248,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     /// **Requirements:**
     /// - `recipient` must not be the zero address.
     /// - `block.timestamp` must be <= `validUntil`.
-    /// - The authorization digest must not already have been used.
     /// - `signature` must be a valid EIP-712 / EIP-1271 signature by
     ///   `recipient`.
     /// - `msg.value` must be at least `REGISTRATION_FEE`.
@@ -274,7 +270,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         bytes32 digest = _hashTypedDataV4(
             _getRegisterNameAuthHash(registerNameAuth)
         );
-        require(!_usedAuthorizations[digest], "XHASH: authorization already used");
         require(
             SignatureChecker.isValidSignatureNow(
                 registerNameAuth.recipient,
@@ -284,17 +279,15 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             "XHASH: bad authorization"
         );
 
-        _usedAuthorizations[digest] = true;
-
         number = _assignName(registerNameAuth.recipient, registerNameAuth.name);
         _processETHPayment(REGISTRATION_FEE);
     }
 
     /// @notice Batch version of `registerNameWithAuthorization`.
     ///
-    /// Entries whose recipient is already registered, or whose authorization
-    /// digest was already consumed, are skipped and not charged. `msg.sender`
-    /// pays for successful registrations only and receives any refund.
+    /// Entries whose recipient is already registered are skipped and not
+    /// charged. `msg.sender` pays for successful registrations only and
+    /// receives any refund.
     ///
     /// **Requirements:**
     /// - `registerNameAuths` and `signatures` must have equal non-zero length.
@@ -332,11 +325,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
 
             bytes32 digest = _hashTypedDataV4(_getRegisterNameAuthHash(auth));
 
-            // Skip if this authorization digest was already consumed.
-            if (_usedAuthorizations[digest]) {
-                continue;
-            }
-
             require(block.timestamp <= auth.validUntil, "XHASH: authorization expired");
             require(
                 SignatureChecker.isValidSignatureNow(
@@ -347,7 +335,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
                 "XHASH: bad authorization"
             );
 
-            _usedAuthorizations[digest] = true;
             _assignName(auth.recipient, auth.name);
             unchecked {
                 ++successful;
@@ -585,7 +572,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     }
 
     /// @notice Returns whether a `RegisterNameAuth` authorization is currently
-    /// usable: cryptographically valid, unused, and not expired.
+    /// usable: cryptographically valid, recipient unregistered, and not expired.
     ///
     /// @param registerNameAuth Authorization payload to check.
     /// @param signature Signature to validate.
@@ -600,13 +587,13 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         if (block.timestamp > registerNameAuth.validUntil) {
             return false;
         }
+        if (_recordOf[registerNameAuth.recipient].number > 0) {
+            return false;
+        }
 
         bytes32 digest = _hashTypedDataV4(
             _getRegisterNameAuthHash(registerNameAuth)
         );
-        if (_usedAuthorizations[digest]) {
-            return false;
-        }
 
         return SignatureChecker.isValidSignatureNow(
             registerNameAuth.recipient,
