@@ -264,6 +264,7 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
         bytes calldata signature
     ) external payable nonReentrant returns (uint64 number) {
         require(registerNameAuth.recipient != address(0), "XHASH: zero recipient");
+        require(msg.value >= REGISTRATION_FEE, "XHASH: insufficient payment");
         require(block.timestamp <= registerNameAuth.validUntil, "XHASH: authorization expired");
         require(
             SignatureChecker.isValidSignatureNow(

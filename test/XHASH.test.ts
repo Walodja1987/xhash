@@ -444,6 +444,32 @@ describe("XHASH", function () {
       expect(await s.xhash.xhashOf(await wallet.getAddress())).to.equal("vault#1");
     });
 
+    it("Should revert for insufficient payment on authorization", async () => {
+      const s = await loadFixture(setup);
+      const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 3600);
+      const signature = await signRegisterNameAuth(
+        s.xhash,
+        s.user1,
+        s.user1.address,
+        "alice",
+        validUntil,
+      );
+
+      await expect(
+        s.xhash
+          .connect(s.user2)
+          .registerNameWithAuthorization(
+            {
+              recipient: s.user1.address,
+              name: "alice",
+              validUntil,
+            },
+            signature,
+            { value: REGISTRATION_FEE - 1n },
+          ),
+      ).to.be.revertedWith("XHASH: insufficient payment");
+    });
+
     it("Should revert for expired authorization", async () => {
       const s = await loadFixture(setup);
       const validUntil = BigInt((await ethers.provider.getBlock("latest"))!.timestamp - 1);
