@@ -232,7 +232,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ) external payable nonReentrant returns (uint64 number) {
         require(recipient.code.length > 0, "XHASH: recipient not contract");
         require(_isOwnerOf(recipient, msg.sender), "XHASH: not authorized");
-
         return _register(recipient, name);
     }
 
