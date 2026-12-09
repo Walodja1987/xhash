@@ -266,14 +266,10 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     ) external payable nonReentrant returns (uint64 number) {
         require(registerNameAuth.recipient != address(0), "XHASH: zero recipient");
         require(block.timestamp <= registerNameAuth.validUntil, "XHASH: authorization expired");
-
-        bytes32 digest = _hashTypedDataV4(
-            _getRegisterNameAuthHash(registerNameAuth)
-        );
         require(
             SignatureChecker.isValidSignatureNow(
                 registerNameAuth.recipient,
-                digest,
+                _hashTypedDataV4(_getRegisterNameAuthHash(registerNameAuth)),
                 signature
             ),
             "XHASH: bad authorization"
@@ -323,13 +319,11 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
                 continue;
             }
 
-            bytes32 digest = _hashTypedDataV4(_getRegisterNameAuthHash(auth));
-
             require(block.timestamp <= auth.validUntil, "XHASH: authorization expired");
             require(
                 SignatureChecker.isValidSignatureNow(
                     auth.recipient,
-                    digest,
+                    _hashTypedDataV4(_getRegisterNameAuthHash(auth)), // digest
                     signatures[i]
                 ),
                 "XHASH: bad authorization"
@@ -591,13 +585,9 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
             return false;
         }
 
-        bytes32 digest = _hashTypedDataV4(
-            _getRegisterNameAuthHash(registerNameAuth)
-        );
-
         return SignatureChecker.isValidSignatureNow(
             registerNameAuth.recipient,
-            digest,
+            _hashTypedDataV4(_getRegisterNameAuthHash(registerNameAuth)),
             signature
         );
     }
