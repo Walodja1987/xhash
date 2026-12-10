@@ -12,7 +12,7 @@
  *   brand/apple-touch-icon.png (180×180)
  *
  * Upload those PNGs to your CDN/Cloudflare bucket, then point the og:image and
- * apple-touch-icon URLs in index.html at the public object URLs. 
+ * apple-touch-icon URLs in index.html at the public object URLs.
  */
 const { execFileSync } = require("child_process");
 const fs = require("fs");
