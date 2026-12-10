@@ -49,14 +49,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Cannot contain consecutive hyphens (`--`)
 ///
 /// Core properties:
-/// - Every valid XHASH maps to exactly one nonzero Ethereum address.
+/// - Every registered XHASH maps to exactly one nonzero Ethereum address.
 /// - Every address can receive at most one XHASH.
-/// - Callers may register for themselves or for owned smart contracts.
+/// - Callers may register for themselves, owned smart contracts, or authorized recipients.
 /// - Registrations are permanent, immutable, and non-transferable.
 /// - Numbers are allocated sequentially per name, starting at 1.
 /// - Registrants cannot select their number.
 /// - The zero address is unassignable because it is the unregistered-address sentinel.
-/// - The owner controls only the receipt of future protocol fees.
+/// - The owner can designate the recipient of future protocol fees through ownership transfer.
 /// - Contract ownership transfers use OpenZeppelin's two-step process.
 /// - Renouncing ownership is disabled so future fees cannot be permanently
 ///   stranded at `address(0)`.
