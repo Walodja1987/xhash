@@ -254,13 +254,13 @@ See [docs/API.md](docs/API.md) for the full NatSpec documentation.
 
 | Network | Address |
 |---------|---------|
-| Ethereum Mainnet | Not yet deployed |
-| Sepolia | Not yet deployed |
+| Ethereum Mainnet | [`0x35a8600AC6E2384e4E980692F41F64DD5381831b`](https://etherscan.io/address/0x35a8600AC6E2384e4E980692F41F64DD5381831b) |
+| Sepolia | [`0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8`](https://sepolia.etherscan.io/address/0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8) |
 
 ## 11. License and Deployment Policy
 
 The XHASH smart contract is released under the Business Source License 1.1 (BUSL-1.1).
 
-The canonical XHASH registry will be the Ethereum Mainnet deployment listed under [Deployments](#10-deployments).
+The canonical XHASH registry is the Ethereum Mainnet deployment listed under [Deployments](#10-deployments).
 
 Applications should integrate the canonical deployment to ensure globally consistent identifier resolution.

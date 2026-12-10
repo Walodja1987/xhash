@@ -11,18 +11,18 @@ npm run serve
 
 This runs `npx --yes serve .` and serves `index.html` locally (usually http://localhost:3000). Any static file server works; wallets need `http://localhost` or `https`, not `file://`.
 
-## Configure after deploy
+## Contract addresses
 
-`XHASH_ADDRESS` in `index.html` is empty until the contract is deployed. Fill in the address for each network:
+`XHASH_ADDRESS` in `index.html` maps chain IDs to deployments:
 
 ```js
 const XHASH_ADDRESS = {
-  1: "0x…",        // Ethereum mainnet
-  11155111: "0x…", // Sepolia
+  1: "0x35a8600AC6E2384e4E980692F41F64DD5381831b",        // Ethereum mainnet
+  11155111: "0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8", // Sepolia
 };
 ```
 
-Until an address is set, the app shows "XHASH not deployed on this network yet" for that chain.
+If an address is missing for a chain, the app shows "XHASH not deployed on this network yet".
 
 ## Minify
 

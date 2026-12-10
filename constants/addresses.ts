@@ -1,8 +1,8 @@
 // XHASH contract addresses by network
-// Fill in after deployment; empty string means not yet deployed on that network.
+// Empty string means not yet deployed on that network.
 export const XHASH_ADDRESS: Record<string, string> = {
-  ethMain: "",
-  sepolia: "0x0C4e0424483Bed3ca95727FE4FD9D643aa1f3E62",
+  ethMain: "0x35a8600AC6E2384e4E980692F41F64DD5381831b",
+  sepolia: "0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8",
 };
 
 export const DETH_ADDRESS: Record<string, string> = {

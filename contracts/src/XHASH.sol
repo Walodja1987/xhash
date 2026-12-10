@@ -130,8 +130,6 @@ contract XHASH is EIP712, Ownable2Step, ReentrancyGuard {
     uint256 public constant OWNER_FEE = REGISTRATION_FEE - BURN_AMOUNT; // 0.0008 ETH
 
     /// @notice Largest assignable number (`type(uint64).max`).
-    ///
-    /// Numbers are unpadded decimals with no artificial digit-length cap.
     /// Exhaustion of a name is practically unreachable at the registration fee.
     uint64 public constant MAX_NUMBER = type(uint64).max;
 
