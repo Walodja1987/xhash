@@ -233,7 +233,7 @@ This mechanism prevents accidental transfers to incorrect or inaccessible addres
 |----------|-------------|
 | `register(string)` | Registers the next available XHASH for a name to `msg.sender`. |
 | `registerNameForOwnedContract(address, string)` | Registers a name for a smart contract controlled by the caller. |
-| `registerNameWithAuthorization((address,string,uint256), bytes)` | Registers a name for an authorized recipient using an EIP-712 signature. |
+| `registerNameWithAuthorization((address,string,uint256), bytes)` | Registers a name via recipient-signed EIP-712 authorization. |
 | `batchRegisterNameWithAuthorization((address,string,uint256)[], bytes[])` | Batch authorized registration; skips already-registered recipients and charges only successful entries. |
 | `addressOf(string)` | Resolves a canonical identifier such as `alice#1`. |
 | `recordOf(address)` | Returns the name and number assigned to an address. |

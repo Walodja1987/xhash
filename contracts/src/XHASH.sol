@@ -35,7 +35,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// Examples:
 ///
 ///     alice#1
-///     x#2
+///     x#127
 ///     alice-bob#53
 ///
 /// Registering `alice` assigns `alice#1`. The next registration of `alice`
@@ -49,14 +49,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// - Cannot contain consecutive hyphens (`--`)
 ///
 /// Core properties:
-/// - Every registered XHASH maps to exactly one nonzero Ethereum address.
-/// - Every address can receive at most one XHASH.
-/// - Callers may register for themselves, owned smart contracts, or authorized recipients.
+/// - Every registered XHASH maps to exactly one Ethereum address.
+/// - Every address can have at most one XHASH.
+/// - Callers may register for themselves, owned smart contracts, or via recipient-signed authorization.
 /// - Registrations are permanent, immutable, and non-transferable.
 /// - Numbers are allocated sequentially per name, starting at 1.
 /// - Registrants cannot select their number.
-/// - The zero address is unassignable because it is the unregistered-address sentinel.
-/// - The owner can designate the recipient of future protocol fees through ownership transfer.
+/// - The zero address is the unregistered-address sentinel.
+/// - The contract owner can designate the recipient of future protocol fees through ownership transfer.
 /// - Contract ownership transfers use OpenZeppelin's two-step process.
 /// - Renouncing ownership is disabled so future fees cannot be permanently
 ///   stranded at `address(0)`.
