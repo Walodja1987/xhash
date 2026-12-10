@@ -16,6 +16,11 @@
       content="Permanent, immutable, permissionless name#number identifiers for Ethereum addresses."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="./brand/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -226,28 +231,19 @@
         font-family: var(--font-mono);
         font-weight: 500;
       }
-      .chainPill {
+      .chainMark {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        border: 1px solid var(--border);
-        background: var(--card);
-        border-radius: 999px;
-        padding: 0.35rem 0.75rem;
-        font-size: 0.8rem;
-        font-weight: 500;
-        white-space: nowrap;
-      }
-      .chainPill:hover {
-        background: var(--muted);
-      }
-      .chainDot {
-        width: 0.5rem;
-        height: 0.5rem;
-        border-radius: 50%;
-        display: inline-block;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
         flex-shrink: 0;
-        background: var(--muted-foreground);
+        color: #627eea;
+      }
+      .chainMark svg {
+        width: 1.15rem;
+        height: 1.15rem;
+        display: block;
       }
 
       /* ---------- hero ---------- */
@@ -779,16 +775,6 @@
         color: var(--muted-foreground);
         font-size: 0.9rem;
       }
-      .chainOption .chainCheck {
-        margin-left: auto;
-        opacity: 0;
-        font-weight: 700;
-      }
-      .chainOption.on .chainCheck {
-        opacity: 1;
-        color: var(--primary);
-      }
-
       @media (max-width: 760px) {
         .grid3,
         .gridWhy {
@@ -803,9 +789,6 @@
         }
         #wallet {
           max-width: 7.5rem;
-        }
-        .chainPill .chainName {
-          display: none;
         }
         .nameField input,
         .nameField .suffix {
@@ -834,10 +817,16 @@
           XHASH
         </a>
         <div class="headerActions">
-          <button type="button" class="chainPill" id="chainpill" aria-haspopup="dialog" title="Select network">
-            <span class="chainDot" id="chaindot" aria-hidden="true"></span>
-            <span class="chainName" id="chainlabel">Ethereum</span>
-          </button>
+          <span class="chainMark" title="Ethereum" aria-label="Network: Ethereum">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                opacity="0.6"
+                d="M12 1.75L5.75 12.25 12 16.1l6.25-3.85L12 1.75z"
+              />
+              <path d="M12 16.1l-6.25-3.85L12 22.25l6.25-10z" />
+              <path d="M12 1.75L5.75 12.25 12 14.35l6.25-2.1L12 1.75z" />
+            </svg>
+          </span>
           <button type="button" class="btn" id="wallet">Connect wallet</button>
         </div>
       </div>
@@ -1090,40 +1079,16 @@
       </div>
     </div>
 
-    <div class="overlay" id="chainoverlay" role="dialog" aria-modal="true" aria-labelledby="chainmodaltitle">
-      <div class="modal" id="chainmodal">
-        <h2 id="chainmodaltitle">Network</h2>
-        <div id="chainoptions"></div>
-        <button type="button" class="btn outline close" id="chainclose">Close</button>
-      </div>
-    </div>
-
     <script>
       /* ======================== CONFIG ======================== */
-      const APP_CHAINS = [1, 11155111];
-      const DEFAULT_CHAIN_ID = 1;
-      const CHAIN_KEY = "xhash:chainId";
+      /** App is Ethereum mainnet only. */
+      const CHAIN_ID = 1;
       const CHAIN_META = {
-        1: {
-          chainName: "Ethereum",
-          color: "#627EEA",
-          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-          blockExplorerUrls: ["https://etherscan.io"],
-        },
-        11155111: {
-          chainName: "Sepolia",
-          color: "#CFB53B",
-          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-          blockExplorerUrls: ["https://sepolia.etherscan.io"],
-        },
+        chainName: "Ethereum",
+        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+        blockExplorerUrls: ["https://etherscan.io"],
       };
-      const RPCS = {
-        1: ["https://ethereum-rpc.publicnode.com", "https://evm.stupidtech.net/v1/1"],
-        11155111: [
-          "https://ethereum-sepolia-rpc.publicnode.com",
-          "https://evm.stupidtech.net/v1/11155111",
-        ],
-      };
+      const RPCS = ["https://ethereum-rpc.publicnode.com", "https://evm.stupidtech.net/v1/1"];
       /** Reown / WalletConnect Cloud project id (public client id). */
       const WC_PROJECT_ID = "404c77f6722771cec7a07c3d04813ac0";
       const WC_PROVIDER_URL = "https://esm.sh/@walletconnect/ethereum-provider@2.21.1";
@@ -1141,10 +1106,7 @@
         Rainbow: wcExplorerIcon("7a33d7f1-3d12-4b5c-f3ee-5cd83cb1b500"),
       };
 
-      const XHASH_ADDRESS = {
-        1: "0x35a8600AC6E2384e4E980692F41F64DD5381831b", // ethMain
-        11155111: "0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8", // sepolia
-      };
+      const XHASH_ADDRESS = "0x35a8600AC6E2384e4E980692F41F64DD5381831b";
       const XHASH_ABI = [
         "function REGISTRATION_FEE() view returns (uint256)",
         "function register(string name) payable returns (uint64)",
@@ -1222,70 +1184,27 @@
         return r ? r[1].trim() : m;
       }
 
-      /* ======================== ACTIVE CHAIN ======================== */
-      function readStoredChainId() {
-        try {
-          const n = Number(localStorage.getItem(CHAIN_KEY));
-          if (APP_CHAINS.includes(n)) return n;
-        } catch {}
-        return DEFAULT_CHAIN_ID;
-      }
-      let activeChainId = readStoredChainId();
-      const chainLabel = (id) => CHAIN_META[Number(id)]?.chainName || "Chain " + id;
-      const chainColor = (id) => CHAIN_META[Number(id)]?.color || "#888888";
-      const xhashAddressFor = (id) => String(XHASH_ADDRESS[Number(id)] || "").trim();
-      function syncChainPill() {
-        $("chainlabel").textContent = chainLabel(activeChainId);
-        $("chaindot").style.background = chainColor(activeChainId);
-        $("chainpill").setAttribute("aria-label", "Network: " + chainLabel(activeChainId));
-      }
-      function setActiveChainId(id, { persist = true } = {}) {
-        id = Number(id);
-        if (!APP_CHAINS.includes(id)) id = DEFAULT_CHAIN_ID;
-        const changed = id !== activeChainId;
-        activeChainId = id;
-        if (persist) {
-          try {
-            localStorage.setItem(CHAIN_KEY, String(id));
-          } catch {}
-        }
-        syncChainPill();
-        if (changed) onChainContextChanged();
-      }
-
       /* ======================== RPC / READ PROVIDERS ======================== */
-      function rpcUrlsFor(chainId) {
-        return RPCS[Number(chainId)] || [];
-      }
-      function firstRpc(chainId) {
-        const urls = rpcUrlsFor(chainId);
-        if (!urls.length) throw Error("No public RPC for chain " + chainId);
-        return urls[0];
-      }
-      const readProviders = Object.create(null);
-      function makeReadProvider(chainId) {
-        const id = Number(chainId);
-        const urls = rpcUrlsFor(id);
-        if (!urls.length) throw Error("No public RPC for chain " + id);
-        if (urls.length === 1) return new ethers.JsonRpcProvider(urls[0], id);
-        const configs = urls.map((url, i) => ({
-          provider: new ethers.JsonRpcProvider(url, id),
+      function makeReadProvider() {
+        if (RPCS.length === 1) return new ethers.JsonRpcProvider(RPCS[0], CHAIN_ID);
+        const configs = RPCS.map((url, i) => ({
+          provider: new ethers.JsonRpcProvider(url, CHAIN_ID),
           priority: i + 1,
           stallTimeout: 2500,
           weight: 1,
         }));
-        return new ethers.FallbackProvider(configs, id, { quorum: 1 });
+        return new ethers.FallbackProvider(configs, CHAIN_ID, { quorum: 1 });
       }
-      function readProviderFor(chainId) {
-        const id = Number(chainId);
-        if (!readProviders[id]) readProviders[id] = makeReadProvider(id);
-        return readProviders[id];
+      let readProvider = null;
+      function readProviderFor() {
+        if (!readProvider) readProvider = makeReadProvider();
+        return readProvider;
       }
-      /** Read-only XHASH contract for a chain, or null when not deployed there. */
-      function xhashRead(chainId) {
-        const addr = xhashAddressFor(chainId);
+      /** Read-only XHASH contract on mainnet, or null when misconfigured. */
+      function xhashRead() {
+        const addr = String(XHASH_ADDRESS || "").trim();
         if (!addr || !ethers.isAddress(addr)) return null;
-        return new ethers.Contract(addr, XHASH_ABI, readProviderFor(chainId));
+        return new ethers.Contract(addr, XHASH_ABI, readProviderFor());
       }
 
       /* ======================== NAME VALIDATION (mirrors XHASH.sol) ======================== */
@@ -1369,18 +1288,12 @@
         wcInitPromise = (async () => {
           const mod = await import(WC_PROVIDER_URL);
           const EthereumProvider = mod.EthereumProvider || mod.default;
-          const rpcMap = {};
-          for (const id of APP_CHAINS) {
-            try {
-              const u = firstRpc(id);
-              if (u) rpcMap[id] = u;
-            } catch {}
-          }
           wcProvider = await EthereumProvider.init({
             projectId: WC_PROJECT_ID,
-            optionalChains: APP_CHAINS,
+            chains: [CHAIN_ID],
+            optionalChains: [CHAIN_ID],
             showQrModal: true,
-            rpcMap,
+            rpcMap: { [CHAIN_ID]: RPCS[0] },
             metadata: {
               name: "XHASH",
               description: "Permanent name#number identifiers for Ethereum addresses",
@@ -1458,7 +1371,13 @@
             bp = new ethers.BrowserProvider(p);
             signer = await bp.getSigner();
             const n = Number((await bp.getNetwork()).chainId);
-            if (APP_CHAINS.includes(n) && !switchingChain) setActiveChainId(n);
+            if (switchingChain) return;
+            if (n !== CHAIN_ID) {
+              setStatus("Switch your wallet to Ethereum to use XHASH.", "err");
+            } else if (!regInFlight) {
+              setStatus("");
+              refreshAccountInfo();
+            }
           } catch {}
         });
         p.on("disconnect", async () => {
@@ -1500,26 +1419,22 @@
         }
       }
 
-      function walletAddChainParams(id) {
-        const meta = CHAIN_META[id] || {};
-        const rpcUrls = rpcUrlsFor(id);
-        if (!rpcUrls.length) throw Error("No public RPC for chain " + id);
+      function walletAddMainnetParams() {
         return {
-          chainId: "0x" + Number(id).toString(16),
-          chainName: meta.chainName || "Chain " + id,
-          rpcUrls,
-          nativeCurrency: meta.nativeCurrency || { name: "Ether", symbol: "ETH", decimals: 18 },
-          blockExplorerUrls: meta.blockExplorerUrls || [],
+          chainId: "0x" + CHAIN_ID.toString(16),
+          chainName: CHAIN_META.chainName,
+          rpcUrls: RPCS.slice(),
+          nativeCurrency: CHAIN_META.nativeCurrency,
+          blockExplorerUrls: CHAIN_META.blockExplorerUrls,
         };
       }
 
-      /** Switch (or add) the wallet's chain, then refresh provider/signer. */
-      async function chain(id) {
+      /** Switch (or add) the wallet to Ethereum mainnet, then refresh provider/signer. */
+      async function ensureMainnet() {
         await need();
-        id = Number(id);
         const n = Number((await bp.getNetwork()).chainId);
-        if (n === id) return;
-        const h = "0x" + id.toString(16);
+        if (n === CHAIN_ID) return;
+        const h = "0x" + CHAIN_ID.toString(16);
         try {
           await raw.request({ method: "wallet_switchEthereumChain", params: [{ chainId: h }] });
         } catch (e) {
@@ -1527,7 +1442,7 @@
           if (code === 4902) {
             await raw.request({
               method: "wallet_addEthereumChain",
-              params: [walletAddChainParams(id)],
+              params: [walletAddMainnetParams()],
             });
           } else throw e;
         }
@@ -1554,10 +1469,25 @@
           account = await signer.getAddress();
           setWalletLabel(account);
           bindWalletListeners(p);
-          try {
-            const n = Number((await bp.getNetwork()).chainId);
-            if (APP_CHAINS.includes(n)) setActiveChainId(n);
-          } catch {}
+          if (interactive) {
+            switchingChain = true;
+            try {
+              await ensureMainnet();
+            } catch (e) {
+              if (!isUserRejected(e)) {
+                setStatus("Switch your wallet to Ethereum to use XHASH.", "err");
+              }
+            } finally {
+              switchingChain = false;
+            }
+          } else {
+            try {
+              const n = Number((await bp.getNetwork()).chainId);
+              if (n !== CHAIN_ID) {
+                setStatus("Switch your wallet to Ethereum to use XHASH.", "err");
+              }
+            } catch {}
+          }
           updateRegEnabled();
           refreshAccountInfo();
           return true;
@@ -1655,15 +1585,13 @@
         if (e.key !== "Escape") return;
         hide();
         hideWalletModal();
-        hideChainModal();
         $("tipwrap").classList.remove("open");
       });
-      ["overlay", "walletoverlay", "chainoverlay"].forEach((id) => {
+      ["overlay", "walletoverlay"].forEach((id) => {
         $(id).addEventListener("click", (e) => {
           if (e.target === $(id)) {
             hide();
             hideWalletModal();
-            hideChainModal();
           }
         });
       });
@@ -1750,59 +1678,9 @@
         if (first) first.focus();
       }
 
-      /* ---------- chain picker ---------- */
-      function hideChainModal() {
-        $("chainoverlay").style.display = "none";
-      }
-      function paintChainOptions() {
-        const box = $("chainoptions");
-        box.innerHTML = "";
-        APP_CHAINS.forEach((id) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "btn outline walletOption chainOption" + (id === activeChainId ? " on" : "");
-          const dot = document.createElement("span");
-          dot.className = "chainDot";
-          dot.style.background = chainColor(id);
-          dot.setAttribute("aria-hidden", "true");
-          const label = document.createElement("span");
-          label.textContent = chainLabel(id);
-          const check = document.createElement("span");
-          check.className = "chainCheck";
-          check.textContent = "✓";
-          check.setAttribute("aria-hidden", "true");
-          b.append(dot, label, check);
-          b.onclick = () => selectChain(id);
-          box.append(b);
-        });
-      }
-      async function selectChain(id) {
-        hideChainModal();
-        if (id === activeChainId && !signer) return;
-        setActiveChainId(id);
-        if (!signer) return;
-        switchingChain = true;
-        try {
-          await chain(id);
-        } catch (e) {
-          if (!isUserRejected(e)) setStatus(msg(e), "err");
-          try {
-            const n = Number((await bp.getNetwork()).chainId);
-            if (APP_CHAINS.includes(n)) setActiveChainId(n);
-          } catch {}
-        } finally {
-          switchingChain = false;
-        }
-      }
-      $("chainpill").onclick = () => {
-        paintChainOptions();
-        $("chainoverlay").style.display = "flex";
-      };
-      $("chainclose").onclick = () => hideChainModal();
-
       /* ======================== REGISTER UI ======================== */
       let regInFlight = false;
-      let walletRegistered = false; // connected address already has an XHASH on active chain
+      let walletRegistered = false; // connected address already has an XHASH on mainnet
       let trailingHyphenBlocked = false; // set on submit with trailing `-`; cleared on edit
 
       function setStatus(text, kind) {
@@ -1895,9 +1773,9 @@
           return;
         }
         const currentAccount = account;
-        // Show the address while checking this account on the active chain.
+        // Show the address while checking this account on mainnet.
         setWalletLabel(currentAccount);
-        const c = xhashRead(activeChainId);
+        const c = xhashRead();
         if (!c) {
           walletRegistered = false;
           updateRegEnabled();
@@ -1923,15 +1801,6 @@
           updateRegEnabled();
         }
       }
-      function onChainContextChanged() {
-        syncNameField();
-        if (!regInFlight) setStatus("");
-        walletRegistered = false;
-        if (account) setWalletLabel(account);
-        updateRegEnabled();
-        refreshAccountInfo();
-      }
-
       $("regbtn").onclick = async () => {
         if (regInFlight) return;
         if (!account) {
@@ -1952,10 +1821,9 @@
           $("namein").focus();
           return;
         }
-        const chainId = activeChainId;
-        const addr = xhashAddressFor(chainId);
+        const addr = String(XHASH_ADDRESS || "").trim();
         if (!addr || !ethers.isAddress(addr)) {
-          setStatus("XHASH not deployed on this network yet (" + chainLabel(chainId) + ").", "err");
+          setStatus("XHASH contract address is not configured.", "err");
           return;
         }
 
@@ -1967,11 +1835,15 @@
           await need();
           switchingChain = true;
           try {
-            await chain(chainId);
+            await ensureMainnet();
           } finally {
             switchingChain = false;
           }
-          const reader = xhashRead(chainId);
+          const reader = xhashRead();
+          if (!reader) {
+            setStatus("XHASH contract address is not configured.", "err");
+            return;
+          }
 
           // On-chain name validity (pure; cheap).
           if (!(await reader.isValidName(name))) {
@@ -2049,11 +1921,10 @@
           setLookup("");
           return;
         }
-        const chainId = activeChainId;
-        const c = xhashRead(chainId);
+        const c = xhashRead();
         if (!c) {
           setLookup("err", (el) => {
-            el.textContent = "XHASH not deployed on " + chainLabel(chainId) + " yet.";
+            el.textContent = "XHASH contract address is not configured.";
           });
           return;
         }
@@ -2071,7 +1942,7 @@
             const number = rec[1];
             if (!name || number === 0n) {
               setLookup("err", (el) => {
-                el.textContent = "Not found: " + short(addr) + " has no XHASH on " + chainLabel(chainId) + ".";
+                el.textContent = "Not found: " + short(addr) + " has no XHASH.";
               });
             } else {
               setLookup("", (el) => lookupValue(el, name + "#" + number.toString()));
@@ -2103,7 +1974,7 @@
               const target = await c.addressOf(canonical);
               if (isZeroAddress(target)) {
                 setLookup("err", (el) => {
-                  el.textContent = "Not found: " + canonical + " isn't registered on " + chainLabel(chainId) + ".";
+                  el.textContent = "Not found: " + canonical + " isn't registered.";
                 });
               } else {
                 setLookup("", (el) => lookupValue(el, ethers.getAddress(target)));
@@ -2140,7 +2011,6 @@
       $("tab-lookup").onclick = () => setActionTab("lookup");
 
       /* ======================== INIT ======================== */
-      syncChainPill();
       setWalletLabel(null);
       updateRegEnabled();
       syncNameField();

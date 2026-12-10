@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <!-- Apple touch icon (180x180). Edit mark, then run scripts/generate-brand-images.js -->
+  <rect width="180" height="180" fill="#36c9d1"/>
+  <g
+    fill="none"
+    stroke="#071a2a"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    transform="scale(5.625)"
+  >
+    <path d="M12 8l-2 16M22 8l-2 16M7 13h19M6 19h19"/>
+  </g>
+</svg>

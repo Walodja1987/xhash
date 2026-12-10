@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Social / Open Graph preview (1200x630). Edit mark + word, then run scripts/generate-brand-images.js -->
+  <rect width="1200" height="630" fill="#1b2230"/>
+  <g transform="translate(268 215)">
+    <!-- Logo mark (matches app favicon / header); stroke-width is pre-scale like the 32×32 favicon -->
+    <rect width="168" height="168" rx="40" fill="#36c9d1"/>
+    <g
+      fill="none"
+      stroke="#071a2a"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      transform="translate(0 0) scale(5.25)"
+    >
+      <path d="M12 8l-2 16M22 8l-2 16M7 13h19M6 19h19"/>
+    </g>
+    <text
+      x="220"
+      y="118"
+      fill="#f2f5f8"
+      font-family="Arial, Helvetica, DejaVu Sans, sans-serif"
+      font-size="120"
+      font-weight="700"
+    >XHASH</text>
+  </g>
+</svg>

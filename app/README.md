@@ -1,6 +1,6 @@
 # XHASH app
 
-Single-file dapp (`index.html`) for registering and looking up XHASH names (`name#number`) on Ethereum mainnet and Sepolia. No build step: ethers 6.13.5 is loaded from jsDelivr and WalletConnect is imported from esm.sh on demand.
+Single-file dapp (`index.html`) for registering and looking up XHASH names (`name#number`) on Ethereum mainnet. No build step: ethers 6.13.5 is loaded from jsDelivr and WalletConnect is imported from esm.sh on demand.
 
 ## Run
 
@@ -11,18 +11,25 @@ npm run serve
 
 This runs `npx --yes serve .` and serves `index.html` locally (usually http://localhost:3000). Any static file server works; wallets need `http://localhost` or `https`, not `file://`.
 
-## Contract addresses
+## Network
 
-`XHASH_ADDRESS` in `index.html` maps chain IDs to deployments:
+The app is Ethereum mainnet only (`chainId` 1). There is no network picker. A static Ethereum mark sits beside the wallet button. If the wallet is on another chain, the app prompts a switch to mainnet (on connect and before register).
 
 ```js
-const XHASH_ADDRESS = {
-  1: "0x35a8600AC6E2384e4E980692F41F64DD5381831b",        // Ethereum mainnet
-  11155111: "0x648E4F05aF2b7eB85109A8dc8AE81D8E006457D8", // Sepolia
-};
+const CHAIN_ID = 1;
+const XHASH_ADDRESS = "0x35a8600AC6E2384e4E980692F41F64DD5381831b";
 ```
 
-If an address is missing for a chain, the app shows "XHASH not deployed on this network yet".
+## Brand images
+
+Edit `brand/og.svg` and `brand/apple-touch-icon.svg`, then:
+
+```bash
+cd app
+node scripts/generate-brand-images.js
+```
+
+That writes `brand/og.png` (1200×630) and `brand/apple-touch-icon.png` (180×180). `index.html` references them relatively. For production social previews, upload the PNGs and set absolute `og:image` / `apple-touch-icon` URLs.
 
 ## Minify
 
