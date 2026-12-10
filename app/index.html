@@ -1240,6 +1240,8 @@
       let wcProvider = null;
       let wcInitPromise = null;
       let switchingChain = false;
+      /** True while an interactive Connect is awaiting the wallet — silent reconnect must not touch `bp`/`raw`. */
+      let interactiveConnectInFlight = false;
       const WALLET_DISCONNECTED_KEY = "xhash:walletDisconnected";
 
       function userDisconnected() {
@@ -1451,20 +1453,25 @@
       }
 
       async function connect(p, { interactive = true } = {}) {
+        // Silent reconnect must not run (or clear globals) while the user is in MetaMask.
+        if (!interactive && interactiveConnectInFlight) return false;
+        if (interactive) interactiveConnectInFlight = true;
+
+        // Keep provider local until accounts succeed so a failed silent attempt
+        // never nulls out an in-flight interactive connect's `bp`.
+        const localBp = new ethers.BrowserProvider(p);
         try {
-          raw = p;
-          bp = new ethers.BrowserProvider(p);
           if (interactive) {
-            await bp.send("eth_requestAccounts", []);
+            await localBp.send("eth_requestAccounts", []);
             setUserDisconnected(false);
           } else {
-            const accounts = await bp.send("eth_accounts", []);
-            if (!accounts || !accounts.length) {
-              raw = null;
-              bp = null;
-              return false;
-            }
+            const accounts = await localBp.send("eth_accounts", []);
+            if (!accounts || !accounts.length) return false;
+            if (interactiveConnectInFlight) return false;
           }
+
+          raw = p;
+          bp = localBp;
           signer = await bp.getSigner();
           account = await signer.getAddress();
           setWalletLabel(account);
@@ -1492,14 +1499,18 @@
           refreshAccountInfo();
           return true;
         } catch (e) {
-          raw = null;
-          bp = null;
-          account = null;
-          signer = null;
-          setWalletLabel(null);
-          updateRegEnabled();
-          if (interactive && !isUserRejected(e)) setStatus(msg(e), "err");
+          if (interactive) {
+            raw = null;
+            bp = null;
+            account = null;
+            signer = null;
+            setWalletLabel(null);
+            updateRegEnabled();
+            if (!isUserRejected(e)) setStatus(msg(e), "err");
+          }
           return false;
+        } finally {
+          if (interactive) interactiveConnectInFlight = false;
         }
       }
 
@@ -1517,10 +1528,11 @@
       }
 
       async function trySilentReconnect() {
-        if (userDisconnected() || account) return !!account;
+        if (userDisconnected() || account || interactiveConnectInFlight) return !!account;
         if (silentReconnectInFlight) return silentReconnectInFlight;
         silentReconnectInFlight = (async () => {
           try {
+            if (interactiveConnectInFlight) return false;
             const candidates = [];
             for (const entry of announced) {
               if (entry?.provider && !candidates.includes(entry.provider)) {
@@ -1531,10 +1543,10 @@
               candidates.push(window.ethereum);
             }
             for (const p of candidates) {
-              if (account) return true;
+              if (account || interactiveConnectInFlight) return !!account;
               if (await connect(p, { interactive: false })) return true;
             }
-            if (!hasWcSessionHint()) return false;
+            if (interactiveConnectInFlight || !hasWcSessionHint()) return !!account;
             try {
               const wc = await getWcProvider();
               if (wc.session) return await connect(wc, { interactive: false });
@@ -1553,7 +1565,7 @@
         const gaps = [0, 150, 400, 900, 1600];
         for (const gap of gaps) {
           if (gap) await new Promise((r) => setTimeout(r, gap));
-          if (userDisconnected() || account) return;
+          if (userDisconnected() || account || interactiveConnectInFlight) return;
           if (await trySilentReconnect()) return;
         }
       })();
