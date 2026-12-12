@@ -29,7 +29,10 @@ cd app
 node scripts/generate-brand-images.js
 ```
 
-That writes `brand/og.png` (1200×630) and `brand/apple-touch-icon.png` (180×180). `index.html` references them relatively. For production social previews, upload the PNGs and set absolute `og:image` / `apple-touch-icon` URLs.
+That writes `brand/og.png` (1200×630) and `brand/apple-touch-icon.png` (180×180). Upload those to the public R2 bucket; `index.html` points `og:image` / `apple-touch-icon` at:
+
+- `https://pub-df8ed16406994ba09f89ac2b50011f2b.r2.dev/og.png`
+- `https://pub-df8ed16406994ba09f89ac2b50011f2b.r2.dev/apple-touch-icon.png`
 
 ## Minify
 
